@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 /** Stores one complete UTF-8 JSON snapshot for a single application instance. */
-public final class JsonFileStore implements DataStore {
+public final class JsonFileStore extends AbstractLibraryStore {
     private static final long MAX_BYTES = 5 * 1024 * 1024;
     private final Path path;
     private final JsonMapper mapper = JsonMapper.builder()
@@ -24,25 +24,20 @@ public final class JsonFileStore implements DataStore {
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .build();
 
-    public JsonFileStore(Path path) { this.path = path.toAbsolutePath().normalize(); }
-
-    @Override
-    public LibraryState load() throws IOException {
-        if (Files.notExists(path)) return LibraryState.empty();
-        if (Files.size(path) > MAX_BYTES) throw new IOException("Data file exceeds the 5 MB limit.");
-        try {
-            LibraryState loaded = mapper.readValue(path.toFile(), LibraryState.class);
-            if (loaded == null) throw new IllegalArgumentException("Null snapshot");
-            loaded.validate();
-            return loaded;
-        } catch (IOException | RuntimeException e) {
-            throw new IOException("无法读取数据，原文件已保留 / Cannot load data; original file retained: " + path, e);
-        }
+    public JsonFileStore(Path path) {
+        super(path.toAbsolutePath().normalize().toString());
+        this.path = path.toAbsolutePath().normalize();
     }
 
     @Override
-    public void save(LibraryState state) throws IOException {
-        state.validate();
+    protected LibraryState readSnapshot() throws IOException {
+        if (Files.notExists(path)) return LibraryState.empty();
+        if (Files.size(path) > MAX_BYTES) throw new IOException("Data file exceeds the 5 MB limit.");
+        return mapper.readValue(path.toFile(), LibraryState.class);
+    }
+
+    @Override
+    protected void persistValidated(LibraryState state) throws IOException {
         byte[] json = mapper.writeValueAsBytes(state);
         if (json.length > MAX_BYTES) throw new IOException("Data file would exceed the 5 MB limit.");
         Files.createDirectories(path.getParent());
