@@ -65,6 +65,16 @@ class ConsoleUITest {
     }
 
     @Test
+    void cancellationReturnsToMenuWithoutSavingPartialMember() throws IOException {
+        var service = new LibraryService(new LibraryServiceTest.MemoryStore(), LibraryServiceTest.CLOCK);
+        StringWriter buffer = new StringWriter();
+        new ConsoleUI(service, new Scanner("1\nA name\n/cancel\n9\n/exit\n"), new PrintWriter(buffer)).run();
+        assertTrue(service.snapshot().members().isEmpty());
+        assertTrue(buffer.toString().contains("Action cancelled"));
+        assertTrue(buffer.toString().contains("Goodbye"));
+    }
+
+    @Test
     void corruptStartupReturnsFailureWithoutShowingMenuOrOverwritingFile() throws IOException {
         Path file = directory.resolve("broken.json");
         Files.writeString(file, "not json");

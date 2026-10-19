@@ -19,6 +19,7 @@ public final class ConsoleUI {
     public void run() {
         output.println("校园图书借阅系统 / Campus Library Lending System");
         output.println("借阅上限 / Limit: 3 | 借期 / Period: 14 days | 今日 / Today: " + service.today());
+        output.println("子步骤可输入 /cancel 返回菜单，/exit 退出 / In a form, type /cancel to return or /exit to quit.");
         while (true) {
             output.println("\n1 注册读者 / Register member    2 添加副本 / Add book copy");
             output.println("3 查询图书 / Search books       4 借书 / Borrow");
@@ -39,6 +40,8 @@ public final class ConsoleUI {
                     case "9" -> summary();
                     default -> output.println("请输入 0 至 9 / Enter a choice from 0 to 9.");
                 }
+            } catch (CancelInput e) {
+                output.println("操作已取消 / Action cancelled.");
             } catch (EndOfInput e) {
                 output.println("\n输入结束，已退出 / End of input. Goodbye.");
                 output.flush();
@@ -56,7 +59,10 @@ public final class ConsoleUI {
         output.print(prompt);
         output.flush();
         if (!input.hasNextLine()) throw new EndOfInput();
-        return input.nextLine().strip();
+        String value = input.nextLine().strip();
+        if (value.equalsIgnoreCase("/exit")) throw new EndOfInput();
+        if (value.equalsIgnoreCase("/cancel")) throw new CancelInput();
+        return value;
     }
 
     private void register() throws IOException {
@@ -126,4 +132,5 @@ public final class ConsoleUI {
     }
 
     private static final class EndOfInput extends RuntimeException { }
+    private static final class CancelInput extends RuntimeException { }
 }
