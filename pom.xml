@@ -11,6 +11,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jackson.version>2.20.1</jackson.version>
         <junit.version>5.13.4</junit.version>
+        <derby.version>10.17.1.0</derby.version>
     </properties>
     <dependencies>
         <dependency>
@@ -23,6 +24,22 @@
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.derby</groupId><artifactId>derby</artifactId>
+            <version>${derby.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.derby</groupId><artifactId>derbytools</artifactId>
+            <version>${derby.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId><artifactId>junit</artifactId>
+            <version>4.13.2</version><scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.vintage</groupId><artifactId>junit-vintage-engine</artifactId>
             <version>${junit.version}</version><scope>test</scope>
         </dependency>
     </dependencies>

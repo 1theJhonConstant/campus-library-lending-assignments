@@ -29,6 +29,13 @@ public final class LibraryService {
         return member;
     }
 
+    public Member updateMemberContact(String memberId, String contact) throws IOException {
+        Member existing = requireMember(memberId);
+        Member updated = new Member(existing.id(), existing.name(), contact);
+        commit(state.withMember(updated));
+        return updated;
+    }
+
     public BookCopy addCopy(String title, String author) throws IOException {
         BookCopy copy = new BookCopy(nextId("B", state.copies()), title, author);
         commit(state.withCopy(copy));
