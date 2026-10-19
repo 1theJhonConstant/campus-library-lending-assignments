@@ -1,4 +1,7 @@
 target/
+/data/
+/derby.log
+/*.log
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

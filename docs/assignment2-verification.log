@@ -1,0 +1,71 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------------< cn.cjlu:PDM >-----------------------------
+[INFO] Building Campus Library Lending System 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.2.0:clean (default-clean) @ PDM ---
+[INFO] Deleting D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_assignment2\target
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ PDM ---
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ PDM ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 13 source files with javac [debug release 21] to target\classes
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ PDM ---
+[INFO] skip non existing resourceDirectory D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_assignment2\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ PDM ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 5 source files with javac [debug release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ PDM ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.cjlu.library.ConsoleUITest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.332 s -- in cn.cjlu.library.ConsoleUITest
+[INFO] Running cn.cjlu.library.JsonFileStoreTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.185 s -- in cn.cjlu.library.JsonFileStoreTest
+[INFO] Running cn.cjlu.library.LibraryServiceTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in cn.cjlu.library.LibraryServiceTest
+[INFO] Running cn.cjlu.library.LibraryStateTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in cn.cjlu.library.LibraryStateTest
+[INFO] Running cn.cjlu.library.DerbyLibraryStoreJUnit4Test
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.164 s -- in cn.cjlu.library.DerbyLibraryStoreJUnit4Test
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 45, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ PDM ---
+[INFO] Building jar: D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_assignment2\target\campus-library.jar
+[INFO] 
+[INFO] --- shade:3.6.1:shade (default) @ PDM ---
+[WARNING] derby-10.17.1.0.jar, derbytools-10.17.1.0.jar, jackson-annotations-2.20.jar, jackson-core-2.20.1.jar, jackson-databind-2.20.1.jar, jackson-datatype-jsr310-2.20.1.jar define 2 overlapping resources: 
+[WARNING]   - META-INF/LICENSE
+[WARNING]   - META-INF/NOTICE
+[WARNING] jackson-core-2.20.1.jar, jackson-databind-2.20.1.jar, jackson-datatype-jsr310-2.20.1.jar define 1 overlapping classes: 
+[WARNING]   - META-INF.versions.9.module-info
+[WARNING] campus-library.jar, derby-10.17.1.0.jar, derbyshared-10.17.1.0.jar, derbytools-10.17.1.0.jar, jackson-annotations-2.20.jar, jackson-core-2.20.1.jar, jackson-databind-2.20.1.jar, jackson-datatype-jsr310-2.20.1.jar define 1 overlapping resource: 
+[WARNING]   - META-INF/MANIFEST.MF
+[WARNING] maven-shade-plugin has detected that some files are
+[WARNING] present in two or more JARs. When this happens, only one
+[WARNING] single version of the file is copied to the uber jar.
+[WARNING] Usually this is not harmful and you can skip these warnings,
+[WARNING] otherwise try to manually exclude artifacts based on
+[WARNING] mvn dependency:tree -Ddetail=true and the above output.
+[WARNING] See https://maven.apache.org/plugins/maven-shade-plugin/
+[INFO] Replacing original artifact with shaded artifact.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.937 s
+[INFO] Finished at: 2026-10-19T11:28:58+08:00
+[INFO] ------------------------------------------------------------------------

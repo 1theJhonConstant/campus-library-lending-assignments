@@ -3,6 +3,32 @@
 JDK 21 / Maven / Java CUI。单机图书管理员办理登记、查询、借书和还书。
 A local, menu-driven library system for one trusted member of staff.
 
+## Assignment 2 extension / 作业二扩展
+
+同一项目保留作业一的 JSON 命令行模式，并增加 Swing 图形模式和内嵌 Apache Derby 数据库。图形模式的数据存放在 `data/campus-library-db`；首次启动自动建库和建表，无需启动数据库服务。`--gui --demo` 使用独立的 `data/demo-library-db`，只在全新数据库中添加演示记录。
+
+The same project keeps the Assignment 1 JSON CUI and adds a Swing interface backed by embedded Apache Derby. GUI data is stored in `data/campus-library-db`. Tables are created on first launch, without a database server. `--gui --demo` uses a separate demo database and seeds it only when it is empty.
+
+```text
+mvn clean verify
+java -jar target/campus-library.jar --gui
+java -jar target/campus-library.jar --gui --demo
+java -jar target/campus-library.jar --gui --db=data/my-library-db
+java -jar target/campus-library.jar --check-db --db=data/my-library-db
+```
+
+IDEA 中可选共享配置 `Campus Library GUI` 或 `Campus Library GUI Demo`，Project SDK 设为 JDK 21。GUI 包含概览、读者、图书副本、借还历史和逾期页面。读者列表可点选后更新联系方式；图书副本可点选填入借阅编号；借阅历史可点选填入归还编号。界面显示的列表由 Derby 查询，所有修改经 `LibraryService` 校验并在同一事务中写入数据库。
+
+In IDEA use the shared GUI run configurations with JDK 21. Select a member or copy to fill the corresponding action fields. The GUI queries Derby for displayed records and passes all changes through `LibraryService`. Registration, contact updates, copy creation, borrowing and returning are five separate SQL write paths. Member listing, catalogue search, member history and overdue listing are distinct SQL read paths.
+
+旧 JSON 资料不会自动复制到新数据库。这样可以防止误将演示资料并入正式数据；若需要迁移，先保留原 JSON 备份，再按真实记录在 GUI 中录入。
+
+Existing JSON records are not silently imported into the new database. Keep a backup before manually re-entering any records that should be transferred.
+
+作业二使用 `junit:junit:4.13.2` 和 JUnit Vintage 来运行新增的 Derby 测试；作业一原有的 JUnit 5 测试同时保留。内嵌 Derby 版本 10.17.1.0 适配 JDK 21。`docs/ASSIGNMENT2_DESIGN.md` 记录需求、架构、SQL路径、验证和仍需学生完成的材料。
+
+The new Derby tests use JUnit 4.13.2 through the Vintage engine, alongside the existing JUnit 5 suite. Derby 10.17.1.0 supports Java 21. See `docs/ASSIGNMENT2_DESIGN.md` for architecture and verification.
+
 ## 在 IntelliJ IDEA 中运行 Run in IntelliJ IDEA
 
 1. 打开此 PDM 文件夹或 pom.xml，以 Maven 项目加载。Project SDK 选择 JDK 21。
@@ -66,6 +92,10 @@ If that file already exists, choose another new name. Demo contacts use the rese
 - 8 逾期记录 / Overdue：按到期日排序。
 - 9 数据概览 / Summary；0 退出 / Exit。
 
+命令行输入中可用 `/cancel` 返回主菜单、`/exit` 退出。取消的表单不会保存半条记录。
+
+In a CUI form, `/cancel` returns to the main menu and `/exit` quits without saving a partial record.
+
 ## 规则和存储 Rules and persistence
 
 每位读者最多 3 条有效借阅，借期为 14 天。到期当天不算逾期，次日开始算逾期；归还后保留记录。同名图书可以有多个实体副本，同一副本最多一条有效借阅。
@@ -89,13 +119,17 @@ src/main/java/cn/cjlu/library/
   BookCopy.java         physical-copy record
   Loan.java             loan record and date rules
   DataStore.java        persistence interface
+  AbstractLibraryStore.java  common validated load/save template
   JsonFileStore.java    validated JSON and atomic replacement
+  DerbyLibraryStore.java  embedded Derby schema, SQL queries and transactions
+  LibraryGui.java       Swing screens and action handlers
   Inputs.java           shared input validation
 src/test/java/cn/cjlu/library/
   LibraryServiceTest.java
   JsonFileStoreTest.java
   LibraryStateTest.java
   ConsoleUITest.java
+  DerbyLibraryStoreJUnit4Test.java
 docs/                   evidence, source excerpts and video guide
 ```
 
@@ -104,6 +138,8 @@ docs/                   evidence, source excerpts and video guide
 - Jackson 2.20.1: https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.20.1
 - JUnit 5.13.4: https://docs.junit.org/5.13.4/release-notes/
 - Maven Surefire 3.5.4: https://maven.apache.org/components/surefire-archives/surefire-3.5.4/maven-surefire-plugin/usage.html
+- Apache Derby 10.17.1.0: https://db.apache.org/derby/releases/release-10_17_1_0.cgi
+- JUnit 4.13.2: https://junit.org/junit4/dependency-info.html
 
 这些库用于 JSON 和测试；主要业务类的 AI 使用情况见 `docs/AI_USAGE.md`。
 These libraries provide JSON support and testing. AI involvement in application code is recorded in `docs/AI_USAGE.md`.
