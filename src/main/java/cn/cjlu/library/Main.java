@@ -24,12 +24,14 @@ public final class Main {
         try {
             boolean demo = false;
             boolean gui = false;
+            boolean checkDatabase = false;
             Path path = null;
             Path database = null;
             for (String arg : args) {
                 if (arg.equals("--help")) {
                     output.println("Usage: java -jar target/campus-library.jar [--demo] [--data=path]");
                     output.println("       java -jar target/campus-library.jar --gui [--demo] [--db=path]");
+                    output.println("       java -jar target/campus-library.jar --check-db [--db=path]");
                     output.println("CUI uses JSON; GUI uses embedded Derby in data/campus-library-db by default.");
                     output.flush();
                     return 0;
@@ -37,6 +39,8 @@ public final class Main {
                     demo = true;
                 } else if (arg.equals("--gui")) {
                     gui = true;
+                } else if (arg.equals("--check-db")) {
+                    checkDatabase = true;
                 } else if (arg.startsWith("--data=") && arg.length() > 7) {
                     path = Path.of(arg.substring(7));
                 } else if (arg.startsWith("--db=") && arg.length() > 5) {
@@ -45,13 +49,20 @@ public final class Main {
                     throw new IllegalArgumentException("Unknown option: " + arg);
                 }
             }
-            if (gui) {
+            if (gui || checkDatabase) {
                 if (path != null) throw new IllegalArgumentException("--data is for CUI; use --db with --gui.");
-                if (GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI requires a desktop display.");
+                if (gui && checkDatabase) throw new IllegalArgumentException("Choose --gui or --check-db.");
+                if (gui && GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI requires a desktop display.");
                 if (database == null) database = Path.of("data", demo ? "demo-library-db" : "campus-library-db");
                 DerbyLibraryStore db = new DerbyLibraryStore(database);
                 if (demo && db.load().equals(LibraryState.empty())) db.save(demoState());
                 LibraryService service = new LibraryService(db, Clock.systemDefaultZone());
+                if (checkDatabase) {
+                    output.println("Derby ready: members=" + db.listMembers().size() + ", copies=" + db.searchCopies("").size()
+                            + ", loans=" + service.snapshot().loans().size());
+                    output.flush();
+                    return 0;
+                }
                 SwingUtilities.invokeAndWait(() -> new LibraryGui(service, db).show());
                 return 0;
             }
