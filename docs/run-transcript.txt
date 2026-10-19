@@ -1,0 +1,158 @@
+RUN 1
+数据文件 / Data file: D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_work\smoke-data\integration-final.json
+校园图书借阅系统 / Campus Library Lending System
+借阅上限 / Limit: 3 | 借期 / Period: 14 days | 今日 / Today: 2026-10-17
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: ID | 姓名 / Name | 联系方式 / Contact | 在借 / Active
+M0001 | Demo Reader A | reader.a@example.com | 0
+M0002 | Demo Reader B | reader.b@example.com | 0
+记录数 / Records: 2
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 关键词，留空显示全部 / Query (blank = all): ID | 书名 / Title | 作者 / Author | 状态 / Status
+B0001 | Java Basics | Demo Author A | 可借 / Available
+B0002 | Java Basics | Demo Author A | 可借 / Available
+记录数 / Records: 2
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 借阅成功 / Borrowed: L0001 | 到期 / Due: 2026-10-31
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 操作未完成 / Not completed: 该副本已借出 / This copy is already on loan.
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 借阅成功 / Borrowed: L0002 | 到期 / Due: 2026-10-31
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 借阅成功 / Borrowed: L0003 | 到期 / Due: 2026-10-31
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 操作未完成 / Not completed: 已达到 3 本上限 / Maximum of 3 active loans reached.
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 借阅编号 / Loan ID: 归还成功 / Returned: L0001 | 2026-10-17
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 借阅编号 / Loan ID: 操作未完成 / Not completed: 该记录已归还 / Loan already returned.
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: 副本编号 / Copy ID: 借阅成功 / Borrowed: L0004 | 到期 / Due: 2026-10-31
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: Loan ID | Member | Copy | Borrowed | Due | Returned | Status
+L0001 | M0001 | B0001 | 2026-10-17 | 2026-10-31 | 2026-10-17 | 已归还 / Returned
+L0002 | M0001 | B0002 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+L0003 | M0001 | B0003 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+L0004 | M0001 | B0004 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+记录数 / Records: 4
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者 / Members: 2
+图书副本 / Copies: 6
+借阅历史 / Loan records: 4
+当前借阅 / Active loans: 3
+当前逾期 / Overdue loans: 0
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 已退出 / Goodbye.
+
+RUN 2 RESTART
+数据文件 / Data file: D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_work\smoke-data\integration-final.json
+校园图书借阅系统 / Campus Library Lending System
+借阅上限 / Limit: 3 | 借期 / Period: 14 days | 今日 / Today: 2026-10-17
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者编号 / Member ID: Loan ID | Member | Copy | Borrowed | Due | Returned | Status
+L0001 | M0001 | B0001 | 2026-10-17 | 2026-10-31 | 2026-10-17 | 已归还 / Returned
+L0002 | M0001 | B0002 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+L0003 | M0001 | B0003 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+L0004 | M0001 | B0004 | 2026-10-17 | 2026-10-31 | - | 借阅中 / Active
+记录数 / Records: 4
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 关键词，留空显示全部 / Query (blank = all): ID | 书名 / Title | 作者 / Author | 状态 / Status
+B0001 | Java Basics | Demo Author A | 可借 / Available
+记录数 / Records: 1
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 读者 / Members: 2
+图书副本 / Copies: 6
+借阅历史 / Loan records: 4
+当前借阅 / Active loans: 3
+当前逾期 / Overdue loans: 0
+
+1 注册读者 / Register member    2 添加副本 / Add book copy
+3 查询图书 / Search books       4 借书 / Borrow
+5 还书 / Return                6 读者借阅 / Member loans
+7 读者列表 / List members      8 逾期记录 / Overdue loans
+9 数据概览 / Summary           0 退出 / Exit
+选择 / Choice: 已退出 / Goodbye.
+
+RUN 3 CORRUPT FILE
+启动失败 / Startup failed: 无法读取数据，原文件已保留 / Cannot load data; original file retained: D:\CodexData\.codex\.chatgpt-projects\g-p-6acccf4239a48191a1be8b70dc19d520\pdm_work\smoke-data\invalid-final.json
+请检查路径或从备份恢复数据 / Check the path or restore a known-good backup.

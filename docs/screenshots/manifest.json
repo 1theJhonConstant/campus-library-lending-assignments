@@ -1,0 +1,92 @@
+[
+  {
+    "figure": "C1",
+    "screenshot": "01-jdk21.png",
+    "source": "pom.xml",
+    "start_line": 9,
+    "end_line": 14,
+    "source_sha256": "57dda678b26e215497482034489e7ffbf62709abffabcc1d6be04a64ca56dd7e",
+    "image_sha256": "3d851cd1bbbf18a08833e896a5fb9692edb01d55015c6c6a7cbdd162e2e8cfd2"
+  },
+  {
+    "figure": "C2",
+    "screenshot": "05-main.png",
+    "source": "src/main/java/cn/cjlu/library/Main.java",
+    "start_line": 14,
+    "end_line": 18,
+    "source_sha256": "4f34e2db7786b0418c9aee0c99a3ed90eacac396bfdc38c3e8a3bdf524a0933d",
+    "image_sha256": "7be47d8471b01b131df0b0a252e9f607f15af713f3179f524dbf247a9e3523db"
+  },
+  {
+    "figure": "C3",
+    "screenshot": "02-borrow.png",
+    "source": "src/main/java/cn/cjlu/library/LibraryService.java",
+    "start_line": 46,
+    "end_line": 60,
+    "source_sha256": "6cf34d8c37d48accc036a9a7f43f3708014428ed90a1e1a12266844ac6ed4ef9",
+    "image_sha256": "71d26cc7efc3a68141febfb176820c087dd7d0bfbe81522f9b7f22c41412c03a"
+  },
+  {
+    "figure": "C4",
+    "screenshot": "03-search.png",
+    "source": "src/main/java/cn/cjlu/library/LibraryService.java",
+    "start_line": 38,
+    "end_line": 44,
+    "source_sha256": "6cf34d8c37d48accc036a9a7f43f3708014428ed90a1e1a12266844ac6ed4ef9",
+    "image_sha256": "220e06355591a3eba479e7dea1ae7ba849ff5fa5f01d9f9f7e8c00dc01989604"
+  },
+  {
+    "figure": "C5",
+    "screenshot": "04-commit.png",
+    "source": "src/main/java/cn/cjlu/library/LibraryService.java",
+    "start_line": 97,
+    "end_line": 101,
+    "source_sha256": "6cf34d8c37d48accc036a9a7f43f3708014428ed90a1e1a12266844ac6ed4ef9",
+    "image_sha256": "9f78821bb22871581d806ddf4b6441d189d005640357491c4fd33a3f1b0f7dfe"
+  },
+  {
+    "figure": "C6",
+    "screenshot": "06-save.png",
+    "source": "src/main/java/cn/cjlu/library/JsonFileStore.java",
+    "start_line": 43,
+    "end_line": 58,
+    "source_sha256": "6a460fe056466b6c4c28827560909c8a000fae2e474908df22aaa5d077e75fb7",
+    "image_sha256": "0dccb9e1b7b551cc37d1c533afd8c575079c41df47b7a90678eeacb88216f32a"
+  },
+  {
+    "figure": "C7",
+    "screenshot": "07-loan.png",
+    "source": "src/main/java/cn/cjlu/library/Loan.java",
+    "start_line": 23,
+    "end_line": 33,
+    "source_sha256": "b18bbdb0e3bf412eb0d2c90b3edc5d5f30bc3a2e94aaf1589d50fa0820f5cf7a",
+    "image_sha256": "5f1075d5c5d56bb45f88356ae5cdd820c38de136f91ee5c66ef14f325c64244f"
+  },
+  {
+    "figure": "C8",
+    "screenshot": "08-date-test.png",
+    "source": "src/test/java/cn/cjlu/library/LibraryServiceTest.java",
+    "start_line": 125,
+    "end_line": 133,
+    "source_sha256": "638b3f16c0c2fd98470b96796912486cab870522aeed975f38db84aa9fc551bf",
+    "image_sha256": "4d746bc3b38e4091061f0ee36dc0074ca15c6b0b93c5e573057fa17bfc8c4e95"
+  },
+  {
+    "figure": "C9",
+    "screenshot": "09-save-test.png",
+    "source": "src/test/java/cn/cjlu/library/LibraryServiceTest.java",
+    "start_line": 135,
+    "end_line": 145,
+    "source_sha256": "638b3f16c0c2fd98470b96796912486cab870522aeed975f38db84aa9fc551bf",
+    "image_sha256": "c0207bb6d1eae7a61e29ba4148c201da8144a7caa9c36318792c99d19b1ccd1c"
+  },
+  {
+    "figure": "C10",
+    "screenshot": "10-test-results.png",
+    "source": "docs/english-evidence-verification.log",
+    "start_line": 26,
+    "end_line": 39,
+    "source_sha256": "ae25df26e2d9bc0451cf133a57b186bb18ba536f2ff36e72f035c54cf4693e96",
+    "image_sha256": "eb60d3badd38cbd724dcfbdc92bde162362bbf46e1bbfe6da3b4443cc6bd2c1f"
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "report": "Assignment1_Campus_Library_English_Report.docx",
+  "report_sha256": "66a9d925d204e955f351592d952c5201e8ea9132c708fa36070470093594a0b5",
+  "pages": 22,
+  "figures": 14,
+  "screenshots": 10,
+  "chinese_prose_count": 0,
+  "test_results": [
+    {
+      "name": "cn.cjlu.library.ConsoleUITest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.JsonFileStoreTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.LibraryServiceTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.LibraryStateTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "changed_source_package_parts": [
+    "word/document.xml",
+    "word/_rels/document.xml.rels",
+    "word/footer1.xml",
+    "word/settings.xml"
+  ],
+  "final_render_matches_inspected": true
+}

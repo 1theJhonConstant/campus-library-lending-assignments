@@ -1,0 +1,39 @@
+{
+  "verification_date": "2026-10-17",
+  "jdk": "21.0.6",
+  "tests": 37,
+  "test_suites": [
+    {
+      "name": "cn.cjlu.library.ConsoleUITest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.JsonFileStoreTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.LibraryServiceTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "cn.cjlu.library.LibraryStateTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "jar_smoke_test": "passed",
+  "restart_recovery": "passed",
+  "corrupt_file_protection": "passed",
+  "execution_method": "Maven and Java command-line execution; no claim of an IDEA GUI run"
+}
