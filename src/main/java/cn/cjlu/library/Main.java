@@ -2,11 +2,14 @@ package cn.cjlu.library;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.awt.GraphicsEnvironment;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Scanner;
+import javax.swing.SwingUtilities;
+import java.lang.reflect.InvocationTargetException;
 
 public final class Main {
     private Main() { }
@@ -20,21 +23,39 @@ public final class Main {
     static int run(String[] args, Scanner input, PrintWriter output) {
         try {
             boolean demo = false;
+            boolean gui = false;
             Path path = null;
+            Path database = null;
             for (String arg : args) {
                 if (arg.equals("--help")) {
                     output.println("Usage: java -jar target/campus-library.jar [--demo] [--data=path]");
-                    output.println("Default data: data/library.json; --demo uses data/demo-library.json.");
+                    output.println("       java -jar target/campus-library.jar --gui [--demo] [--db=path]");
+                    output.println("CUI uses JSON; GUI uses embedded Derby in data/campus-library-db by default.");
                     output.flush();
                     return 0;
                 } else if (arg.equals("--demo")) {
                     demo = true;
+                } else if (arg.equals("--gui")) {
+                    gui = true;
                 } else if (arg.startsWith("--data=") && arg.length() > 7) {
                     path = Path.of(arg.substring(7));
+                } else if (arg.startsWith("--db=") && arg.length() > 5) {
+                    database = Path.of(arg.substring(5));
                 } else {
                     throw new IllegalArgumentException("Unknown option: " + arg);
                 }
             }
+            if (gui) {
+                if (path != null) throw new IllegalArgumentException("--data is for CUI; use --db with --gui.");
+                if (GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI requires a desktop display.");
+                if (database == null) database = Path.of("data", demo ? "demo-library-db" : "campus-library-db");
+                DerbyLibraryStore db = new DerbyLibraryStore(database);
+                if (demo && db.load().equals(LibraryState.empty())) db.save(demoState());
+                LibraryService service = new LibraryService(db, Clock.systemDefaultZone());
+                SwingUtilities.invokeAndWait(() -> new LibraryGui(service, db).show());
+                return 0;
+            }
+            if (database != null) throw new IllegalArgumentException("--db requires --gui.");
             if (path == null) path = Path.of("data", demo ? "demo-library.json" : "library.json");
             JsonFileStore store = new JsonFileStore(path);
             // Seed only a missing demo file. Existing files, including corrupt ones, are never reset.
@@ -43,7 +64,8 @@ public final class Main {
             output.println("数据文件 / Data file: " + path.toAbsolutePath().normalize());
             new ConsoleUI(service, input, output).run();
             return 0;
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException | IllegalArgumentException | InterruptedException | InvocationTargetException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             output.println("启动失败 / Startup failed: " + e.getMessage());
             output.println("请检查路径或从备份恢复数据 / Check the path or restore a known-good backup.");
             output.flush();
