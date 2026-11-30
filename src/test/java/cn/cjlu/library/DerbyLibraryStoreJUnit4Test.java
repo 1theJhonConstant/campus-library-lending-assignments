@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -110,5 +111,54 @@ public class DerbyLibraryStoreJUnit4Test {
         assertEquals("new@example.com", persisted.members().get(member.id()).contact());
         assertTrue(persisted.loans().isEmpty());
         assertTrue(stale.snapshot().loans().isEmpty());
+    }
+
+    @Test public void secondBorrowOfSamePhysicalCopyIsRejected() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("same-copy"));
+        LibraryService service = new LibraryService(db, TODAY);
+        Member first = service.registerMember("First", "first@example.com");
+        Member second = service.registerMember("Second", "second@example.com");
+        BookCopy copy = service.addCopy("Java Basics", "Author");
+        Loan original = service.borrow(first.id(), copy.id());
+
+        assertThrows(IllegalArgumentException.class, () -> service.borrow(second.id(), copy.id()));
+        assertEquals(List.of(original), db.loansForMember(first.id()));
+        assertTrue(db.loansForMember(second.id()).isEmpty());
+    }
+
+    @Test public void fourthActiveLoanIsRejectedUntilOneIsReturned() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("member-limit"));
+        LibraryService service = new LibraryService(db, TODAY);
+        Member member = service.registerMember("Reader", "reader@example.com");
+        BookCopy first = service.addCopy("Book One", "Author");
+        Loan firstLoan = service.borrow(member.id(), first.id());
+        service.borrow(member.id(), service.addCopy("Book Two", "Author").id());
+        service.borrow(member.id(), service.addCopy("Book Three", "Author").id());
+        BookCopy fourth = service.addCopy("Book Four", "Author");
+
+        assertThrows(IllegalArgumentException.class, () -> service.borrow(member.id(), fourth.id()));
+        assertEquals(3, db.load().activeCount(member.id()));
+        service.returnLoan(firstLoan.id());
+        service.borrow(member.id(), fourth.id());
+        assertEquals(3, db.load().activeCount(member.id()));
+        assertEquals(4, db.loansForMember(member.id()).size());
+    }
+
+    @Test public void invalidHistoryFilterLeavesAppliedMemberAndLaterWritesIntact() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("history-filter"));
+        LibraryService service = new LibraryService(db, TODAY);
+        LibraryDeskController desk = new LibraryDeskController(service, db);
+        Member first = desk.register("First", "first@example.com");
+        Member second = desk.register("Second", "second@example.com");
+        Loan firstLoan = desk.borrow(first.id(), desk.addCopy("First Book", "Author").id());
+        assertEquals(List.of(firstLoan), desk.applyHistoryFilter(first.id()));
+        assertTrue(desk.applyHistoryFilter(second.id()).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> desk.applyHistoryFilter("M9999"));
+        assertThrows(IllegalArgumentException.class, () -> desk.applyHistoryFilter("bad id"));
+        assertTrue(desk.history().isEmpty());
+
+        Loan secondLoan = desk.borrow(second.id(), desk.addCopy("Second Book", "Author").id());
+        assertEquals(List.of(secondLoan), desk.history());
+        assertEquals(List.of(firstLoan, secondLoan), desk.applyHistoryFilter(""));
     }
 }

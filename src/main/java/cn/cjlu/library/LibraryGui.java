@@ -19,16 +19,17 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
-/** Swing presentation layer; all changes go through LibraryService and all lists come from Derby. */
+/** Swing view for the library desk. Menu actions are delegated to the controller. */
 public final class LibraryGui {
     private static final Color INK = new Color(28, 47, 69);
     private static final Color BLUE = new Color(38, 104, 182);
     private static final Color SURFACE = new Color(244, 247, 251);
-    private final LibraryService service;
-    private final DerbyLibraryStore db;
+    private final LibraryDeskController controller;
     private final JFrame window = new JFrame("Campus Library Lending System");
+    private final JTabbedPane tabs = new JTabbedPane();
     private final JLabel status = new JLabel("Ready");
     private final JLabel summary = new JLabel();
     private final JTextField memberName = field(15);
@@ -47,9 +48,8 @@ public final class LibraryGui {
     private final DefaultTableModel loans = tableModel("Loan", "Member", "Copy", "Borrowed", "Due", "Returned", "Status");
     private final DefaultTableModel overdue = tableModel("Loan", "Member", "Copy", "Due");
 
-    public LibraryGui(LibraryService service, DerbyLibraryStore db) {
-        this.service = service;
-        this.db = db;
+    LibraryGui(LibraryDeskController controller) {
+        this.controller = controller;
         window.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         window.setMinimumSize(new Dimension(920, 620));
         window.setSize(1120, 760);
@@ -69,7 +69,6 @@ public final class LibraryGui {
         header.add(caption, BorderLayout.EAST);
         window.add(header, BorderLayout.NORTH);
 
-        JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("Dialog", Font.PLAIN, 14));
         tabs.addTab("Overview  概览", overviewPanel());
         tabs.addTab("Members  读者", membersPanel());
@@ -98,7 +97,10 @@ public final class LibraryGui {
         metrics.add(summary,BorderLayout.CENTER);
         panel.add(metrics,BorderLayout.CENTER);
         JPanel controls = row();
-        controls.add(button("Refresh data", () -> refreshAll()));
+        controls.add(button("Refresh data", () -> {
+            refreshAll();
+            message("Desk data refreshed.");
+        }));
         controls.add(new JLabel("Borrowing limit: 3 active copies  •  Loan period: 14 days  •  Due day is not overdue"));
         panel.add(controls,BorderLayout.SOUTH);
         return panel;
@@ -111,23 +113,32 @@ public final class LibraryGui {
         register.add(new JLabel("Name"));register.add(memberName);
         register.add(new JLabel("Contact"));register.add(memberContact);
         register.add(button("Register", () -> {
-            Member added = service.registerMember(memberName.getText(),memberContact.getText());
-            memberName.setText("");memberContact.setText("");refreshAll();message("Member registered: "+added.id());
+            Member added = controller.register(memberName.getText(), memberContact.getText());
+            memberName.setText("");
+            memberContact.setText("");
+            afterSave("Member registered: " + added.id());
         }));
         JPanel update = row();
         update.add(new JLabel("Member ID"));update.add(updateId);
         update.add(new JLabel("New contact"));update.add(updateContact);
         update.add(button("Update contact", () -> {
-            service.updateMemberContact(updateId.getText(),updateContact.getText());
-            refreshAll();message("Contact updated.");
+            controller.updateContact(updateId.getText(), updateContact.getText());
+            afterSave("Contact updated for " + updateId.getText().strip() + ".");
+        }));
+        JTable table = new JTable(members);style(table);
+        update.add(button("Use selected member for loan", () -> {
+            int selected = selectedModelRow(table, "Select a member in the table first.");
+            borrowMember.setText(members.getValueAt(selected, 0).toString());
+            tabs.setSelectedIndex(3);
+            borrowCopy.requestFocusInWindow();
+            message("Member selected. Enter a copy ID or choose a copy in Catalogue.");
         }));
         forms.add(register);forms.add(update);panel.add(forms,BorderLayout.NORTH);
-        JTable table = new JTable(members);style(table);
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && table.getSelectedRow()>=0) {
                 int row=table.convertRowIndexToModel(table.getSelectedRow());
                 String id=members.getValueAt(row,0).toString();
-                updateId.setText(id);borrowMember.setText(id);historyMember.setText(id);
+                updateId.setText(id);
                 updateContact.setText(members.getValueAt(row,2).toString());
             }
         });
@@ -138,53 +149,161 @@ public final class LibraryGui {
         JPanel panel=page("Physical book copies");
         JPanel forms=new JPanel(new GridLayout(2,1,0,8));forms.setOpaque(false);
         JPanel add=row();add.add(new JLabel("Title"));add.add(title);add.add(new JLabel("Author"));add.add(author);
-        add.add(button("Add copy",()->{BookCopy copy=service.addCopy(title.getText(),author.getText());title.setText("");author.setText("");refreshAll();message("Copy added: "+copy.id());}));
-        JPanel find=row();find.add(new JLabel("ID, title or author"));find.add(search);find.add(button("Search",()->refreshCopies()));
-        find.add(button("Show all",()->{search.setText("");refreshCopies();}));
+        add.add(button("Add copy", () -> {
+            BookCopy copy = controller.addCopy(title.getText(), author.getText());
+            title.setText("");
+            author.setText("");
+            afterSave("Copy added: " + copy.id());
+        }));
+        JPanel find = row();
+        find.add(new JLabel("ID, title or author"));
+        find.add(search);
+        JButton searchButton = button("Search", this::runCatalogueSearch);
+        search.addActionListener(e -> searchButton.doClick());
+        find.add(searchButton);
+        find.add(button("Show all", () -> {
+            search.setText("");
+            runCatalogueSearch();
+        }));
+        JTable table = new JTable(copies);
+        style(table);
+        find.add(button("Use selected copy for loan", () -> {
+            int selected = selectedModelRow(table, "Select an available copy in the table first.");
+            String copyId = copies.getValueAt(selected, 0).toString();
+            if (controller.snapshot().hasActiveLoan(copyId)) {
+                throw new IllegalArgumentException("This copy is already on loan. Select an available copy.");
+            }
+            borrowCopy.setText(copyId);
+            tabs.setSelectedIndex(3);
+            borrowMember.requestFocusInWindow();
+            message("Copy " + copyId + " selected. Check the member ID, then select Borrow.");
+        }));
         forms.add(add);forms.add(find);panel.add(forms,BorderLayout.NORTH);
-        JTable table=new JTable(copies);style(table);
-        table.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting() && table.getSelectedRow()>=0)borrowCopy.setText(copies.getValueAt(table.convertRowIndexToModel(table.getSelectedRow()),0).toString());});
         panel.add(new JScrollPane(table),BorderLayout.CENTER);return panel;
     }
 
     private JPanel loansPanel() {
         JPanel panel=page("Borrowing and return history");
-        JPanel forms=new JPanel(new GridLayout(2,1,0,8));forms.setOpaque(false);
+        JPanel forms=new JPanel(new GridLayout(3,1,0,5));forms.setOpaque(false);
         JPanel borrow=row();borrow.add(new JLabel("Member ID"));borrow.add(borrowMember);borrow.add(new JLabel("Copy ID"));borrow.add(borrowCopy);
-        borrow.add(button("Borrow",()->{Loan loan=service.borrow(borrowMember.getText(),borrowCopy.getText());refreshAll();message("Borrowed "+loan.id()+"; due "+loan.dueDate());}));
-        JPanel ret=row();ret.add(new JLabel("Loan ID"));ret.add(returnId);ret.add(button("Return",()->{Loan loan=service.returnLoan(returnId.getText());refreshAll();message("Returned "+loan.id());}));
-        ret.add(new JLabel("History for member"));ret.add(historyMember);ret.add(button("View history",()->refreshLoans()));
-        forms.add(borrow);forms.add(ret);panel.add(forms,BorderLayout.NORTH);
+        borrow.add(button("Borrow", () -> {
+            Loan loan = controller.borrow(borrowMember.getText(), borrowCopy.getText());
+            borrowCopy.setText("");
+            returnId.setText(loan.id());
+            afterSave("Borrowed " + loan.id() + " · Due " + loan.dueDate());
+        }));
+        borrow.add(button("Clear loan fields", () -> {
+            borrowMember.setText("");
+            borrowCopy.setText("");
+            returnId.setText("");
+            message("Loan fields cleared.");
+        }));
+        JPanel ret = row();
+        ret.add(new JLabel("Loan ID"));
+        ret.add(returnId);
+        ret.add(button("Return", () -> {
+            Loan loan = controller.returnLoan(returnId.getText());
+            returnId.setText("");
+            afterSave("Returned " + loan.id() + ".");
+        }));
+        ret.add(new JLabel("Select an active row below to fill the loan ID."));
+        JPanel filter = row();
+        filter.add(new JLabel("Member ID for history"));
+        filter.add(historyMember);
+        JButton filterButton = button("View history", () -> {
+            showLoans(controller.applyHistoryFilter(historyMember.getText()));
+            message(loans.getRowCount() + " loan record(s) for "
+                    + (historyMember.getText().isBlank() ? "all members." : historyMember.getText().strip() + "."));
+        });
+        historyMember.addActionListener(e -> filterButton.doClick());
+        filter.add(filterButton);
+        filter.add(button("Show all loans", () -> {
+            showLoans(controller.applyHistoryFilter(""));
+            historyMember.setText("");
+            message("Showing all " + loans.getRowCount() + " loan record(s).");
+        }));
+        forms.add(borrow);forms.add(ret);forms.add(filter);panel.add(forms,BorderLayout.NORTH);
         JTable table=new JTable(loans);style(table);
-        table.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting()&&table.getSelectedRow()>=0)returnId.setText(loans.getValueAt(table.convertRowIndexToModel(table.getSelectedRow()),0).toString());});
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting() || table.getSelectedRow() < 0) return;
+            int row = table.convertRowIndexToModel(table.getSelectedRow());
+            String loanId = loans.getValueAt(row, 0).toString();
+            returnId.setText(loans.getValueAt(row, 5).equals("–") ? loanId : "");
+        });
         panel.add(new JScrollPane(table),BorderLayout.CENTER);return panel;
     }
 
     private JPanel overduePanel() {
         JPanel panel=page("Overdue active loans");
         JPanel controls=row();controls.add(new JLabel("A loan becomes overdue the day after its due date."));
-        controls.add(button("Refresh overdue",()->refreshOverdue()));panel.add(controls,BorderLayout.NORTH);
+        controls.add(button("Refresh overdue", () -> {
+            refreshOverdue();
+            message(overdue.getRowCount() + " overdue loan(s).");
+        }));
+        panel.add(controls,BorderLayout.NORTH);
         JTable table=new JTable(overdue);style(table);panel.add(new JScrollPane(table),BorderLayout.CENTER);return panel;
     }
 
     private void refreshAll() throws IOException {
-        LibraryState snapshot=service.snapshot();
-        summary.setText("Members  "+snapshot.members().size()+"     Copies  "+snapshot.copies().size()+"     Active loans  "+snapshot.loans().values().stream().filter(Loan::isActive).count()+"     Overdue  "+db.overdueLoans(service.today()).size());
+        LibraryState snapshot = controller.snapshot();
+        refreshOverdue();
+        summary.setText("Members  " + snapshot.members().size() + "     Copies  " + snapshot.copies().size()
+                + "     Active loans  " + snapshot.loans().values().stream().filter(Loan::isActive).count()
+                + "     Overdue  " + overdue.getRowCount());
+        List<Member> records = controller.members();
         clear(members);
-        for(Member m:db.listMembers())members.addRow(new Object[]{m.id(),m.name(),m.contact(),snapshot.activeCount(m.id())});
-        refreshCopies();refreshLoans();refreshOverdue();
+        for (Member m : records) {
+            members.addRow(new Object[]{m.id(), m.name(), m.contact(), snapshot.activeCount(m.id())});
+        }
+        refreshCopies();
+        showLoans(controller.history());
     }
+
+    private void afterSave(String success) {
+        try {
+            refreshAll();
+            message(success);
+        } catch (IOException e) {
+            message(success + " Display refresh failed. Use Refresh data in Overview.");
+        }
+    }
+
     private void refreshCopies() throws IOException {
-        clear(copies);for(BookCopy b:db.searchCopies(search.getText()))copies.addRow(new Object[]{b.id(),b.title(),b.author(),service.isAvailable(b.id())?"Available":"On loan"});
-        message("Catalogue: "+copies.getRowCount()+" result(s).");
+        List<BookCopy> records = controller.copies(search.getText());
+        clear(copies);
+        for (BookCopy copy : records) {
+            String availability = controller.snapshot().hasActiveLoan(copy.id()) ? "On loan" : "Available";
+            copies.addRow(new Object[]{copy.id(), copy.title(), copy.author(), availability});
+        }
     }
-    private void refreshLoans() throws IOException {
+
+    private void runCatalogueSearch() throws IOException {
+        refreshCopies();
+        message("Catalogue: " + copies.getRowCount() + " result(s).");
+    }
+
+    private void showLoans(List<Loan> records) {
         clear(loans);
-        List<Loan> list=historyMember.getText().isBlank()?List.copyOf(service.snapshot().loans().values()):db.loansForMember(historyMember.getText());
-        for(Loan l:list)loans.addRow(new Object[]{l.id(),l.memberId(),l.copyId(),l.borrowedOn(),l.dueDate(),l.returnedOn()==null?"–":l.returnedOn(),!l.isActive()?"Returned":l.isOverdue(service.today())?"Overdue":"Active"});
+        LocalDate today = controller.today();
+        for (Loan loan : records) {
+            String state = !loan.isActive() ? "Returned" : loan.isOverdue(today) ? "Overdue" : "Active";
+            loans.addRow(new Object[]{loan.id(), loan.memberId(), loan.copyId(), loan.borrowedOn(),
+                    loan.dueDate(), loan.returnedOn() == null ? "–" : loan.returnedOn(), state});
+        }
     }
+
     private void refreshOverdue() throws IOException {
-        clear(overdue);for(Loan l:db.overdueLoans(service.today()))overdue.addRow(new Object[]{l.id(),l.memberId(),l.copyId(),l.dueDate()});
+        List<Loan> records = controller.overdueLoans();
+        clear(overdue);
+        for (Loan loan : records) {
+            overdue.addRow(new Object[]{loan.id(), loan.memberId(), loan.copyId(), loan.dueDate()});
+        }
+    }
+
+    private static int selectedModelRow(JTable table, String message) {
+        int selected = table.getSelectedRow();
+        if (selected < 0) throw new IllegalArgumentException(message);
+        return table.convertRowIndexToModel(selected);
     }
     private void message(String text){status.setText(text);}
     private void error(Exception e){message("Action not completed: "+e.getMessage());JOptionPane.showMessageDialog(window,e.getMessage(),"Action not completed",JOptionPane.ERROR_MESSAGE);}

@@ -63,7 +63,8 @@ public final class Main {
                     output.flush();
                     return 0;
                 }
-                SwingUtilities.invokeAndWait(() -> new LibraryGui(service, db).show());
+                LibraryDeskController controller = new LibraryDeskController(service, db);
+                SwingUtilities.invokeAndWait(() -> new LibraryGui(controller).show());
                 return 0;
             }
             if (database != null) throw new IllegalArgumentException("--db requires --gui.");
