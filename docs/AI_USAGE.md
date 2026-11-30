@@ -31,3 +31,19 @@ The user's request was to complete an application-layer abstract class in Assign
 Codex ran `mvn clean verify` under JDK 21: 45 tests passed with no failures, errors or skips. It also executed the packaged JAR with `--check-db` and opened each GUI tab in an off-screen native Swing window for visual inspection. The GUI images in `docs/screenshots/assignment2-gui` are captures from that running window using a seeded local demo database; they are not IntelliJ IDEA screenshots or evidence of a student operating the UI. The demonstration video has not been recorded.
 
 The local Git commits made on this date represent the actual staged implementation sequence; the author label `Codex assisted work` is deliberate. They must not be presented as commits by Jinhang Ye or the unnamed teammate. A GitHub remote, commits by both students, and individual review/reflection statements remain for the students to complete and verify themselves. The existing Assignment 1 Word report predates this extension and must be reconciled with the new abstract-class code before it is submitted.
+
+## Assignment 2 completion work, 30 November 2026
+
+The user supplied the Project 1 materials, the joint assignment brief and the
+Project 2 Word template, and requested a same-topic extension without edits to
+Project 1. The user identified the members as Jinhang Ye and Boyan Sun and
+reported equal contribution shares. The Project 1 report provides the prior role
+descriptions. Project 2 individual tasks still require confirmation.
+
+Codex cloned the repository, wrote a failing test for stale contact updates and
+fixed it in `1bdbc9d`. Codex separated the Swing view from its controller, made
+loan selection explicit, validated the history filter and added loan-boundary
+tests in `5e563c6`. It ran the full build and desktop checks, drafted the
+technical report from the template and prepared the ZIP. The report reserves
+Sections 1.2 and 2.2 for student-authored work. The original GitHub repository's
+HEAD was checked at `d7966b0`. The November commits are in the local package.
