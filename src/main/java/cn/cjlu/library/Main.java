@@ -23,22 +23,25 @@ public final class Main {
     static int run(String[] args, Scanner input, PrintWriter output) {
         try {
             boolean demo = false;
-            boolean gui = false;
+            boolean explicitGui = false;
+            boolean cui = false;
             boolean checkDatabase = false;
             Path path = null;
             Path database = null;
             for (String arg : args) {
                 if (arg.equals("--help")) {
-                    output.println("Usage: java -jar target/campus-library.jar [--demo] [--data=path]");
-                    output.println("       java -jar target/campus-library.jar --gui [--demo] [--db=path]");
+                    output.println("Usage: java -jar target/campus-library.jar [--demo] [--db=path]");
                     output.println("       java -jar target/campus-library.jar --check-db [--db=path]");
-                    output.println("CUI uses JSON; GUI uses embedded Derby in data/campus-library-db by default.");
+                    output.println("       java -jar target/campus-library.jar --cui [--demo] [--data=path]");
+                    output.println("The default Swing interface uses embedded Derby in data/campus-library-db.");
                     output.flush();
                     return 0;
                 } else if (arg.equals("--demo")) {
                     demo = true;
                 } else if (arg.equals("--gui")) {
-                    gui = true;
+                    explicitGui = true;
+                } else if (arg.equals("--cui")) {
+                    cui = true;
                 } else if (arg.equals("--check-db")) {
                     checkDatabase = true;
                 } else if (arg.startsWith("--data=") && arg.length() > 7) {
@@ -49,10 +52,14 @@ public final class Main {
                     throw new IllegalArgumentException("Unknown option: " + arg);
                 }
             }
-            if (gui || checkDatabase) {
-                if (path != null) throw new IllegalArgumentException("--data is for CUI; use --db with --gui.");
-                if (gui && checkDatabase) throw new IllegalArgumentException("Choose --gui or --check-db.");
-                if (gui && GraphicsEnvironment.isHeadless()) throw new IllegalArgumentException("GUI requires a desktop display.");
+            if ((cui && (explicitGui || checkDatabase)) || (explicitGui && checkDatabase)) {
+                throw new IllegalArgumentException("Choose one of --gui, --cui or --check-db.");
+            }
+            if (!cui) {
+                if (path != null) throw new IllegalArgumentException("--data is for --cui. Use --db for Derby.");
+                if (!checkDatabase && GraphicsEnvironment.isHeadless()) {
+                    throw new IllegalArgumentException("GUI requires a desktop display.");
+                }
                 if (database == null) database = Path.of("data", demo ? "demo-library-db" : "campus-library-db");
                 DerbyLibraryStore db = new DerbyLibraryStore(database);
                 if (demo && db.load().equals(LibraryState.empty())) db.save(demoState());
@@ -67,7 +74,7 @@ public final class Main {
                 SwingUtilities.invokeAndWait(() -> new LibraryGui(controller).show());
                 return 0;
             }
-            if (database != null) throw new IllegalArgumentException("--db requires --gui.");
+            if (database != null) throw new IllegalArgumentException("--cui uses --data to select a JSON file.");
             if (path == null) path = Path.of("data", demo ? "demo-library.json" : "library.json");
             JsonFileStore store = new JsonFileStore(path);
             // Seed only a missing demo file. Existing files, including corrupt ones, are never reset.

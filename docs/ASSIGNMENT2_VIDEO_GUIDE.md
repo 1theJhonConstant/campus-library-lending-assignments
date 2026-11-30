@@ -7,7 +7,7 @@ and fictional contact details when recording.
 | Time | What to show |
 | --- | --- |
 | 0:00–0:45 | Identify P49 and the Campus Library Lending System. Open Appendix A and explain the original Assignment 2 request and the AI-assisted Swing, JDBC and testing work. |
-| 0:45–2:45 | Open `java -jar target/campus-library.jar --gui --demo --db=data/recording-01`. Register a demo member, use the Members and Catalogue handoff buttons, borrow a copy, open history and return the loan. Reopen with the same arguments and show the persisted return. |
+| 0:45–2:45 | Run **Campus Library GUI Demo** in IntelliJ IDEA. For a fresh recording database, use `java -jar target/campus-library.jar --demo --db=data/recording-01`. Register a demo member, use the Members and Catalogue handoff buttons, borrow a copy, open history and return the loan. Reopen with the same arguments and show the persisted return. |
 | 2:45–3:45 | In IntelliJ, show `LibraryGui`, `LibraryDeskController`, `LibraryService`, `DataStore` and `DerbyLibraryStore`. Follow one Borrow action from Swing to the JDBC write. |
 | 3:45–5:30 | Open `docs/assignment2-current-verification.txt` and show the failing and passing stale-contact test. Use `git show 1bdbc9d` to locate the fix and run the regression below. Explain what you observed and verified yourselves. |
 

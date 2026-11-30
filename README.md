@@ -11,24 +11,25 @@ From the directory containing `pom.xml`, with JDK 21 and Maven:
 
 ```text
 mvn clean verify
-java -jar target/campus-library.jar --gui
+java -jar target/campus-library.jar
 ```
 
 The first build downloads Maven dependencies. The application creates its own
 database in `data/campus-library-db` on first launch. It requires no DB server
-or account credentials. Open `pom.xml` in IntelliJ IDEA with JDK 21 and use the
+or account credentials. The JAR and `Main.main()` start the Swing window by
+default. Open `pom.xml` in IntelliJ IDEA with JDK 21 and use the
 shared **Campus Library GUI** configuration for the same launch.
 
 For fictional demo data, use:
 
 ```text
-java -jar target/campus-library.jar --gui --demo
+java -jar target/campus-library.jar --demo
 ```
 
 This creates two readers and six copies in a separate Derby database. To repeat a
 demo from a fresh state, choose a new path with `--db=data/demo-take-02`. Reuse the
-same path to demonstrate persistence. The original JSON CUI is available with
-`java -jar target/campus-library.jar`. CUI and GUI data use separate stores.
+same path to demonstrate persistence. The original Project 1 JSON workflow is
+available explicitly through `--cui` and uses its own store.
 
 ## Work at the library desk
 

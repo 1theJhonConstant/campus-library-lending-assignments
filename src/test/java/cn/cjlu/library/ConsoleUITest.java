@@ -79,7 +79,7 @@ class ConsoleUITest {
         Path file = directory.resolve("broken.json");
         Files.writeString(file, "not json");
         StringWriter buffer = new StringWriter();
-        int status = Main.run(new String[]{"--demo", "--data=" + file}, new Scanner("0\n"), new PrintWriter(buffer));
+        int status = Main.run(new String[]{"--cui", "--demo", "--data=" + file}, new Scanner("0\n"), new PrintWriter(buffer));
         assertEquals(1, status);
         assertTrue(buffer.toString().contains("Startup failed"));
         assertFalse(buffer.toString().contains("Choice:"));
@@ -89,7 +89,7 @@ class ConsoleUITest {
     @Test
     void demoInitialisesOnceAndDoesNotResetExistingLoans() throws IOException {
         Path file = directory.resolve("demo.json");
-        String[] args = {"--demo", "--data=" + file};
+        String[] args = {"--cui", "--demo", "--data=" + file};
         assertEquals(0, Main.run(args, new Scanner("4\nM0001\nB0001\n0\n"), new PrintWriter(new StringWriter())));
         LibraryState first = new JsonFileStore(file).load();
         assertEquals(2, first.members().size());
