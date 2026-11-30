@@ -1,0 +1,42 @@
+Campus Library Lending System | 30 November 2026 | JDK 21
+
+mvn -B -ntp clean verify
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.418 s -- in cn.cjlu.library.ConsoleUITest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.169 s -- in cn.cjlu.library.JsonFileStoreTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in cn.cjlu.library.LibraryServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in cn.cjlu.library.LibraryStateTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.713 s -- in cn.cjlu.library.DerbyLibraryStoreJUnit4Test
+[INFO] Tests run: 49, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Stale write regression before fix (baseline d7966b0)
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.352 s <<< FAILURE! -- in cn.cjlu.library.DerbyLibraryStoreJUnit4Test
+java.lang.AssertionError: expected java.io.IOException to be thrown, but nothing was thrown
+[ERROR]   DerbyLibraryStoreJUnit4Test.staleBorrowDoesNotRevertAnExistingMembersContact:108 expected java.io.IOException to be thrown, but nothing was thrown
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+
+JUnit 4 DAO suite after fix (commit 1bdbc9d)
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.440 s -- in cn.cjlu.library.DerbyLibraryStoreJUnit4Test
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Packaged Swing and Derby verification (commit 5e563c6)
+PASS: Packaged GUI launched
+PASS: Five workspace tabs available
+PASS: Member registration
+PASS: Member contact update
+PASS: Member handoff to Loans
+PASS: Physical copy added
+PASS: Catalogue search
+PASS: Available copy handoff
+PASS: Unapplied history text does not interfere with a committed loan
+PASS: Committed loan visible after borrowing
+PASS: GUI validation: Member not found.
+PASS: Invalid history filter preserves displayed records
+PASS: GUI validation: This copy is already on loan.
+PASS: Return retains loan history
+PASS: No overdue rows after return
+PASS: Packaged GUI reopened
+PASS: Returned record persisted and reopened from Derby
+PASS: Updated contact persisted in Derby
