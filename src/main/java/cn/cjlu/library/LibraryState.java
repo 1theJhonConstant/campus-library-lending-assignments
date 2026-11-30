@@ -47,6 +47,18 @@ public record LibraryState(int schemaVersion, Map<String, Member> members,
         return new LibraryState(schemaVersion, members, copies, updated);
     }
 
+    LibraryState withoutMember(String memberId) {
+        var updated = new LinkedHashMap<>(members);
+        updated.remove(memberId);
+        return new LibraryState(schemaVersion, updated, copies, loans);
+    }
+
+    LibraryState withoutCopy(String copyId) {
+        var updated = new LinkedHashMap<>(copies);
+        updated.remove(copyId);
+        return new LibraryState(schemaVersion, members, updated, loans);
+    }
+
     public boolean hasActiveLoan(String copyId) {
         return loans.values().stream().anyMatch(l -> l.copyId().equals(copyId) && l.isActive());
     }

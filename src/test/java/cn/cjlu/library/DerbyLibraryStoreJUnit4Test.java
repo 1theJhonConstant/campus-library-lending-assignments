@@ -5,11 +5,14 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Scanner;
 
 import static org.junit.Assert.*;
 
@@ -160,5 +163,101 @@ public class DerbyLibraryStoreJUnit4Test {
         Loan secondLoan = desk.borrow(second.id(), desk.addCopy("Second Book", "Author").id());
         assertEquals(List.of(secondLoan), desk.history());
         assertEquals(List.of(firstLoan, secondLoan), desk.applyHistoryFilter(""));
+    }
+
+    @Test public void deletedRecordsStayAbsentAndIdsAreNotReusedAfterReopening() throws Exception {
+        Path path = newDatabase("delete");
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
+        LibraryService service = new LibraryService(db, TODAY);
+        Member removedMember = service.registerMember("Unused reader", "reader@example.com");
+        BookCopy preservedCopy = service.addCopy("Shared title", "Writer");
+        BookCopy removedCopy = service.addCopy("Shared title", "Writer");
+
+        service.deleteMember(removedMember.id());
+        service.deleteCopy(removedCopy.id());
+
+        DerbyLibraryStore reopened = new DerbyLibraryStore(path);
+        assertTrue(reopened.listMembers().isEmpty());
+        assertEquals(List.of(preservedCopy), reopened.searchCopies("Shared title"));
+        LibraryService fresh = new LibraryService(reopened, TODAY);
+        assertNotEquals(removedMember.id(), fresh.registerMember("Another reader", "other@example.com").id());
+        assertNotEquals(removedCopy.id(), fresh.addCopy("New title", "Writer").id());
+    }
+
+    @Test public void activeAndReturnedLoansBothProtectTheirMemberAndCopy() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("protect-loans"));
+        LibraryService service = new LibraryService(db, TODAY);
+        Member member = service.registerMember("Reader", "reader@example.com");
+        BookCopy copy = service.addCopy("Book", "Writer");
+        Loan loan = service.borrow(member.id(), copy.id());
+
+        assertThrows(IllegalArgumentException.class, () -> service.deleteMember(member.id()));
+        assertThrows(IllegalArgumentException.class, () -> service.deleteCopy(copy.id()));
+        Loan returned = service.returnLoan(loan.id());
+        assertThrows(IllegalArgumentException.class, () -> service.deleteMember(member.id()));
+        assertThrows(IllegalArgumentException.class, () -> service.deleteCopy(copy.id()));
+
+        assertEquals(List.of(member), db.listMembers());
+        assertEquals(List.of(copy), db.searchCopies(""));
+        assertEquals(List.of(returned), db.loansForMember(member.id()));
+    }
+
+    @Test public void staleDeletionCannotRemoveARecordThatWasJustBorrowed() throws Exception {
+        Path path = newDatabase("stale-delete");
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
+        LibraryService current = new LibraryService(db, TODAY);
+        Member member = current.registerMember("Reader", "reader@example.com");
+        BookCopy copy = current.addCopy("Book", "Writer");
+        LibraryService stale = new LibraryService(new DerbyLibraryStore(path), TODAY);
+        Loan loan = current.borrow(member.id(), copy.id());
+
+        assertThrows(IOException.class, () -> stale.deleteCopy(copy.id()));
+        assertEquals(List.of(loan), db.loansForMember(member.id()));
+        assertEquals(List.of(copy), db.searchCopies(""));
+        assertTrue(db.retiredIds("B").isEmpty());
+    }
+
+    @Test public void clearedDemoDatabaseDoesNotRestoreDeletedRecords() throws Exception {
+        Path path = newDatabase("empty-demo");
+        String[] args = {"--check-db", "--demo", "--db=" + path};
+        assertEquals(0, Main.run(args, new Scanner(""), new PrintWriter(new StringWriter())));
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
+        LibraryService service = new LibraryService(db, TODAY);
+        assertFalse(db.listMembers().isEmpty());
+        for (Member member : db.listMembers()) {
+            service.deleteMember(member.id());
+        }
+        for (BookCopy copy : db.searchCopies("")) {
+            service.deleteCopy(copy.id());
+        }
+
+        assertEquals(0, Main.run(args, new Scanner(""), new PrintWriter(new StringWriter())));
+        assertEquals(LibraryState.empty(), db.load());
+    }
+
+    @Test public void deletingTheFilteredMemberReturnsToAllLoanHistory() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("delete-filtered"));
+        LibraryDeskController desk = new LibraryDeskController(new LibraryService(db, TODAY), db);
+        Member borrower = desk.register("Borrower", "reader@example.com");
+        Loan loan = desk.borrow(borrower.id(), desk.addCopy("Book", "Writer").id());
+        Member unused = desk.register("Unused", "unused@example.com");
+        assertEquals(List.of(), desk.applyHistoryFilter(unused.id()));
+
+        assertTrue(desk.deleteMember(unused.id()));
+        assertEquals(List.of(loan), desk.history());
+    }
+
+    @Test public void failedWriteRollsBackDeletionAndIdReservationTogether() throws Exception {
+        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("rollback-delete"));
+        LibraryService service = new LibraryService(db, TODAY);
+        Member member = service.registerMember("Reader", "reader@example.com");
+        BookCopy copy = service.addCopy("Original", "Writer");
+        LibraryState original = service.snapshot();
+        LibraryState invalidChange = original.withoutMember(member.id())
+                .withCopy(new BookCopy(copy.id(), "Changed", "Writer"));
+
+        assertThrows(IOException.class, () -> db.save(original, invalidChange));
+        assertEquals(original, db.load());
+        assertTrue(db.retiredIds("M").isEmpty());
     }
 }

@@ -13,11 +13,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** JDBC access layer for the Assignment 2 embedded database. No server is required. */
 public final class DerbyLibraryStore extends AbstractLibraryStore {
@@ -47,6 +49,8 @@ public final class DerbyLibraryStore extends AbstractLibraryStore {
         createIfMissing(meta, connection, "MEMBERS", "CREATE TABLE MEMBERS (ID VARCHAR(16) PRIMARY KEY, NAME VARCHAR(160) NOT NULL, CONTACT VARCHAR(160) NOT NULL)");
         createIfMissing(meta, connection, "BOOK_COPIES", "CREATE TABLE BOOK_COPIES (ID VARCHAR(16) PRIMARY KEY, TITLE VARCHAR(200) NOT NULL, AUTHOR VARCHAR(160) NOT NULL)");
         createIfMissing(meta, connection, "LOANS", "CREATE TABLE LOANS (ID VARCHAR(16) PRIMARY KEY, MEMBER_ID VARCHAR(16) NOT NULL REFERENCES MEMBERS(ID), COPY_ID VARCHAR(16) NOT NULL REFERENCES BOOK_COPIES(ID), BORROWED_ON DATE NOT NULL, DUE_DATE DATE NOT NULL, RETURNED_ON DATE)");
+        createIfMissing(meta, connection, "RETIRED_IDS",
+                "CREATE TABLE RETIRED_IDS (KIND CHAR(1) NOT NULL, ID VARCHAR(16) NOT NULL, PRIMARY KEY (KIND, ID))");
     }
 
     private static void createIfMissing(DatabaseMetaData meta, Connection connection, String name, String sql) throws SQLException {
@@ -97,9 +101,16 @@ public final class DerbyLibraryStore extends AbstractLibraryStore {
                 if (expected != null && !current.equals(expected)) {
                     throw new IOException("The library data has changed. Reopen the app before trying again.");
                 }
-                checkNoRemoval(current.members(), candidate.members());
-                checkNoRemoval(current.copies(), candidate.copies());
                 checkNoRemoval(current.loans(), candidate.loans());
+                if (expected == null) {
+                    checkNoRemoval(current.members(), candidate.members());
+                    checkNoRemoval(current.copies(), candidate.copies());
+                } else {
+                    deleteRemoved(connection, "M", "DELETE FROM MEMBERS WHERE ID = ?",
+                            current.members().keySet(), candidate.members().keySet());
+                    deleteRemoved(connection, "B", "DELETE FROM BOOK_COPIES WHERE ID = ?",
+                            current.copies().keySet(), candidate.copies().keySet());
+                }
                 for (Member member : candidate.members().values()) {
                     Member previous = current.members().get(member.id());
                     if (previous == null) insertMember(connection, member);
@@ -128,7 +139,69 @@ public final class DerbyLibraryStore extends AbstractLibraryStore {
         if (!next.keySet().containsAll(old.keySet())) throw new IOException("Stale snapshot or unsupported deletion.");
     }
 
+    private static void deleteRemoved(Connection db, String kind, String deleteSql,
+                                      Set<String> existing, Set<String> remaining) throws SQLException {
+        for (String id : existing) {
+            if (remaining.contains(id)) {
+                continue;
+            }
+            try (PreparedStatement retire = db.prepareStatement("INSERT INTO RETIRED_IDS (KIND, ID) VALUES (?, ?)");
+                 PreparedStatement delete = db.prepareStatement(deleteSql)) {
+                retire.setString(1, kind);
+                retire.setString(2, id);
+                retire.executeUpdate();
+                delete.setString(1, id);
+                if (delete.executeUpdate() != 1) {
+                    throw new SQLException("The record to delete no longer exists: " + id);
+                }
+            }
+        }
+    }
+
+    @Override
+    public Set<String> retiredIds(String kind) throws IOException {
+        try (Connection db = open();
+             PreparedStatement query = db.prepareStatement("SELECT ID FROM RETIRED_IDS WHERE KIND = ?")) {
+            query.setString(1, kind);
+            try (ResultSet rows = query.executeQuery()) {
+                Set<String> ids = new HashSet<>();
+                while (rows.next()) {
+                    ids.add(rows.getString(1));
+                }
+                return ids;
+            }
+        } catch (SQLException e) {
+            throw new IOException("Cannot read retired library IDs", e);
+        }
+    }
+
+    boolean canSeedDemo() throws IOException {
+        if (!load().equals(LibraryState.empty())) {
+            return false;
+        }
+        try (Connection db = open();
+             Statement query = db.createStatement();
+             ResultSet rows = query.executeQuery("SELECT ID FROM RETIRED_IDS FETCH FIRST ROW ONLY")) {
+            return !rows.next();
+        } catch (SQLException e) {
+            throw new IOException("Cannot check whether the demo database is new", e);
+        }
+    }
+
+    private static void requireUnusedId(Connection db, String kind, String id) throws SQLException {
+        try (PreparedStatement query = db.prepareStatement("SELECT ID FROM RETIRED_IDS WHERE KIND = ? AND ID = ?")) {
+            query.setString(1, kind);
+            query.setString(2, id);
+            try (ResultSet rows = query.executeQuery()) {
+                if (rows.next()) {
+                    throw new SQLException("A deleted record ID cannot be reused: " + id);
+                }
+            }
+        }
+    }
+
     private static void insertMember(Connection db, Member member) throws SQLException {
+        requireUnusedId(db, "M", member.id());
         try (PreparedStatement q = db.prepareStatement("INSERT INTO MEMBERS (ID, NAME, CONTACT) VALUES (?, ?, ?)")) {
             q.setString(1, member.id());q.setString(2,member.name());q.setString(3,member.contact());q.executeUpdate();
         }
@@ -140,6 +213,7 @@ public final class DerbyLibraryStore extends AbstractLibraryStore {
         }
     }
     private static void insertCopy(Connection db, BookCopy copy) throws SQLException {
+        requireUnusedId(db, "B", copy.id());
         try (PreparedStatement q = db.prepareStatement("INSERT INTO BOOK_COPIES (ID, TITLE, AUTHOR) VALUES (?, ?, ?)")) {
             q.setString(1,copy.id());q.setString(2,copy.title());q.setString(3,copy.author());q.executeUpdate();
         }

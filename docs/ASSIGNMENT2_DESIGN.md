@@ -32,6 +32,20 @@ a stale borrow could replace a more recent contact on the same member ID.
 The application is scoped to a single local desk. A second client can make
 the first desk stale, in which case the app asks the operator to reopen.
 There are no authentication, fines, reservations or automatic JSON imports.
+
+Members and Catalogue can delete records with no active or returned loans.
+Derby checks the expected state before writing and keeps its loan foreign keys.
+Each successful deletion removes the record and writes its type and ID to
+`RETIRED_IDS` in the same transaction. This stops future records from reusing
+the deleted ID and stops an emptied demo database from recreating its seed rows.
+The app creates the added table when it opens an earlier database.
+
+The deletion build passed 55 tests, including 17 JUnit 4 cases. Six new cases
+cover deletion persistence and ID reuse, active and returned loans, a stale
+deletion request, demo reseeding, history filter reset and rollback. Desktop
+checks also verified confirmation and cancellation, deletion in a sorted
+table, filtered results and the refreshed Overview totals.
+
 See [GUI redesign evidence](GUI_REDESIGN.md) for the latest desktop checks.
 The file `assignment2-current-verification.txt` records the earlier Derby
 regression and packaged build.

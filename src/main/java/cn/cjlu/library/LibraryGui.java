@@ -9,6 +9,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -203,6 +204,24 @@ public final class LibraryGui {
             borrowCopy.requestFocusInWindow();
             message("Member " + id + " selected. Enter a copy ID or choose a copy in Catalogue.");
         });
+        JButton delete = deleteButton("Delete member", () -> {
+            String id = selectedId(table, "Select the member you want to delete.");
+            Member member = controller.memberForDeletion(id);
+            if (!confirmDeletion("member", id, member.name())) {
+                return;
+            }
+            boolean resetHistory = controller.deleteMember(id);
+            if (updateId.getText().strip().equals(id)) {
+                updateId.setText("");
+                updateContact.setText("");
+            }
+            clearIfMatches(borrowMember, id);
+            clearIfMatches(historyMember, id);
+            if (resetHistory) {
+                showHistoryScope("");
+            }
+            afterSave("Deleted member " + id + ".");
+        });
         table.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting() || table.getSelectedRow() < 0) {
                 return;
@@ -216,7 +235,7 @@ public final class LibraryGui {
                         new JComponent[]{input("Name", memberName), input("Contact", memberContact)}, register)),
                 card("Update contact details", fieldRow(
                         new JComponent[]{input("Member ID", updateId), input("New contact", updateContact)}, update)));
-        return page(Page.MEMBERS, null, forms, tableCard("Member records", handoff, null, table));
+        return page(Page.MEMBERS, null, forms, tableCard("Member records", actionGroup(handoff, delete), null, table));
     }
 
     private JPanel cataloguePanel() {
@@ -243,12 +262,22 @@ public final class LibraryGui {
             borrowMember.requestFocusInWindow();
             message("Copy " + id + " selected. Check the member ID, then select Borrow.");
         });
+        JButton delete = deleteButton("Delete copy", () -> {
+            String id = selectedId(table, "Select the copy you want to delete.");
+            BookCopy copy = controller.copyForDeletion(id);
+            if (!confirmDeletion("copy", id, copy.title())) {
+                return;
+            }
+            controller.deleteCopy(id);
+            clearIfMatches(borrowCopy, id);
+            afterSave("Deleted copy " + id + ".");
+        });
         JPanel addForm = card("Add a physical copy", fieldRow(
                 new JComponent[]{input("Title", title), input("Author", author)}, add));
         catalogueResults.setName("catalogue-results");
         JPanel filter = stack(fieldRow(new JComponent[]{input("Search by copy ID, title or author", search)}, find, reset),
                 catalogueResults);
-        return page(Page.CATALOGUE, null, addForm, tableCard("Book copies", handoff, filter, table));
+        return page(Page.CATALOGUE, null, addForm, tableCard("Book copies", actionGroup(handoff, delete), filter, table));
     }
 
     private JPanel loansPanel() {
@@ -366,9 +395,7 @@ public final class LibraryGui {
         try {
             List<Loan> result = controller.applyHistoryFilter(entered);
             showLoans(result);
-            historyMember.setBorder(fieldBorder(LINE));
-            historyFeedback.setForeground(MUTED);
-            historyFeedback.setText(entered.isBlank() ? "Showing all members." : "Showing loans for " + entered.strip() + ".");
+            showHistoryScope(entered.strip());
             message(result.size() + " loan record(s) shown.");
         } catch (IllegalArgumentException e) {
             historyMember.setBorder(fieldBorder(ERROR));
@@ -377,6 +404,12 @@ public final class LibraryGui {
             error(e);
             historyMember.requestFocusInWindow();
         }
+    }
+
+    private void showHistoryScope(String memberId) {
+        historyMember.setBorder(fieldBorder(LINE));
+        historyFeedback.setForeground(MUTED);
+        historyFeedback.setText(memberId.isEmpty() ? "Showing all members." : "Showing loans for " + memberId + ".");
     }
 
     private void showLoans(List<Loan> records) {
@@ -406,6 +439,24 @@ public final class LibraryGui {
         return table.getValueAt(selected, 0).toString();
     }
 
+    private static void clearIfMatches(JTextField field, String id) {
+        if (field.getText().strip().equals(id)) {
+            field.setText("");
+        }
+    }
+
+    private boolean confirmDeletion(String entity, String id, String name) {
+        Object[] options = {"Delete", "Cancel"};
+        int result = JOptionPane.showOptionDialog(window,
+                "Delete " + entity + " " + id + "?\n" + name + "\nThis action cannot be undone.",
+                "Confirm deletion", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]);
+        if (result == 0) {
+            return true;
+        }
+        message("Deletion cancelled.");
+        return false;
+    }
+
     private void message(String text) {
         feedback(text, ACCENT);
     }
@@ -433,6 +484,13 @@ public final class LibraryGui {
                 error(ex);
             }
         });
+        return button;
+    }
+
+    private JButton deleteButton(String caption, Task task) {
+        JButton button = button(caption, false, task);
+        button.setForeground(ERROR);
+        button.setToolTipText("Records linked to a loan are kept for history.");
         return button;
     }
 
@@ -523,6 +581,14 @@ public final class LibraryGui {
             fields.add(entry);
         }
         row.add(fields, BorderLayout.CENTER);
+        JPanel end = new JPanel(new BorderLayout());
+        end.setOpaque(false);
+        end.add(actionGroup(actions), BorderLayout.SOUTH);
+        row.add(end, BorderLayout.EAST);
+        return row;
+    }
+
+    private static JPanel actionGroup(JButton... actions) {
         JPanel buttons = new JPanel();
         buttons.setOpaque(false);
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.X_AXIS));
@@ -532,11 +598,7 @@ public final class LibraryGui {
             }
             buttons.add(action);
         }
-        JPanel end = new JPanel(new BorderLayout());
-        end.setOpaque(false);
-        end.add(buttons, BorderLayout.SOUTH);
-        row.add(end, BorderLayout.EAST);
-        return row;
+        return buttons;
     }
 
     private static JPanel input(String caption, JTextField field) {

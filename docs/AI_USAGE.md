@@ -56,3 +56,10 @@ preserved drafts, and screenshots from a real before/after run. Codex revised
 containing the same records. The [GUI redesign evidence](GUI_REDESIGN.md) identifies
 two interface revisions and links the captures from the corresponding running
 versions.
+
+## Deletion feature
+
+The user requested deletion. Codex added confirmation in Members and Catalogue,
+service-side checks for both active and returned loans, and an atomic Derby
+operation that deletes the record and reserves its ID. Codex verified the
+change through JUnit 4 and a running Swing application using fictional data.

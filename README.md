@@ -40,6 +40,9 @@ available explicitly through `--cui` and uses its own store.
   **Use selected member for loan** to carry that reader into Loans.
 - **Catalogue** adds a physical copy and searches by ID, title or author. Select
   an available row and choose **Use selected copy for loan**.
+- To remove an unused record, select its row and choose **Delete member** or
+  **Delete copy**, then confirm the ID shown. Both active and returned loans
+  protect linked records. Deleted IDs stay reserved.
 - **Loans** borrows a copy by member ID and copy ID. A member may have three
   active loans, each due fourteen days after borrowing. Select an active loan to
   fill its return ID. A return makes the copy available and retains the record.

@@ -27,6 +27,27 @@ final class LibraryDeskController {
         return service.addCopy(title, author);
     }
 
+    Member memberForDeletion(String memberId) {
+        return service.memberForDeletion(memberId);
+    }
+
+    BookCopy copyForDeletion(String copyId) {
+        return service.copyForDeletion(copyId);
+    }
+
+    boolean deleteMember(String memberId) throws IOException {
+        service.deleteMember(memberId);
+        if (historyMember.equals(memberId)) {
+            historyMember = "";
+            return true;
+        }
+        return false;
+    }
+
+    void deleteCopy(String copyId) throws IOException {
+        service.deleteCopy(copyId);
+    }
+
     Loan borrow(String memberId, String copyId) throws IOException {
         return service.borrow(memberId, copyId);
     }

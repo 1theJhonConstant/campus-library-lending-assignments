@@ -6,8 +6,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 public final class LibraryService {
     public static final int MAX_ACTIVE_LOANS = 3;
@@ -24,7 +24,7 @@ public final class LibraryService {
     }
 
     public Member registerMember(String name, String contact) throws IOException {
-        Member member = new Member(nextId("M", state.members()), name, contact);
+        Member member = new Member(nextId("M", state.members().keySet(), store.retiredIds("M")), name, contact);
         commit(state.withMember(member));
         return member;
     }
@@ -37,9 +37,35 @@ public final class LibraryService {
     }
 
     public BookCopy addCopy(String title, String author) throws IOException {
-        BookCopy copy = new BookCopy(nextId("B", state.copies()), title, author);
+        BookCopy copy = new BookCopy(nextId("B", state.copies().keySet(), store.retiredIds("B")), title, author);
         commit(state.withCopy(copy));
         return copy;
+    }
+
+    Member memberForDeletion(String memberId) {
+        Member member = requireMember(memberId);
+        if (state.loans().values().stream().anyMatch(loan -> loan.memberId().equals(member.id()))) {
+            throw new IllegalArgumentException("This member has loan history and cannot be deleted.");
+        }
+        return member;
+    }
+
+    BookCopy copyForDeletion(String copyId) {
+        BookCopy copy = requireCopy(copyId);
+        if (state.loans().values().stream().anyMatch(loan -> loan.copyId().equals(copy.id()))) {
+            throw new IllegalArgumentException("This copy has loan history and cannot be deleted.");
+        }
+        return copy;
+    }
+
+    void deleteMember(String memberId) throws IOException {
+        Member member = memberForDeletion(memberId);
+        commit(state.withoutMember(member.id()));
+    }
+
+    void deleteCopy(String copyId) throws IOException {
+        BookCopy copy = copyForDeletion(copyId);
+        commit(state.withoutCopy(copy.id()));
     }
 
     public List<BookCopy> search(String query) {
@@ -60,7 +86,7 @@ public final class LibraryService {
             throw new IllegalArgumentException("Maximum of 3 active loans reached.");
         }
         LocalDate today = LocalDate.now(clock);
-        Loan loan = new Loan(nextId("L", state.loans()), member.id(), copy.id(), today,
+        Loan loan = new Loan(nextId("L", state.loans().keySet(), Set.of()), member.id(), copy.id(), today,
                 today.plusDays(LOAN_DAYS), null);
         commit(state.withLoan(loan));
         return loan;
@@ -107,10 +133,12 @@ public final class LibraryService {
         state = candidate;
     }
 
-    private static String nextId(String prefix, Map<String, ?> existing) {
+    private static String nextId(String prefix, Set<String> existing, Set<String> retired) {
         int number = existing.size() + 1;
         String id;
-        do { id = prefix + String.format(Locale.ROOT, "%04d", number++); } while (existing.containsKey(id));
+        do {
+            id = prefix + String.format(Locale.ROOT, "%04d", number++);
+        } while (existing.contains(id) || retired.contains(id));
         return id;
     }
 }

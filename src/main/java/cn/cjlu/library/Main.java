@@ -62,7 +62,9 @@ public final class Main {
                 }
                 if (database == null) database = Path.of("data", demo ? "demo-library-db" : "campus-library-db");
                 DerbyLibraryStore db = new DerbyLibraryStore(database);
-                if (demo && db.load().equals(LibraryState.empty())) db.save(demoState());
+                if (demo && db.canSeedDemo()) {
+                    db.save(LibraryState.empty(), demoState());
+                }
                 LibraryService service = new LibraryService(db, Clock.systemDefaultZone());
                 if (checkDatabase) {
                     output.println("Derby ready: members=" + db.listMembers().size() + ", copies=" + db.searchCopies("").size()
