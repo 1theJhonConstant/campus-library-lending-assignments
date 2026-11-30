@@ -47,3 +47,12 @@ tests in `5e563c6`. It ran the full build and desktop checks, drafted the
 technical report from the template and prepared the ZIP. The report reserves
 Sections 1.2 and 2.2 for student-authored work. The original GitHub repository's
 HEAD was checked at `d7966b0`. The November commits are in the local package.
+
+## Single-window GUI redesign
+
+The user specified a fixed five-module sidebar, a shared CardLayout workspace,
+preserved drafts, and screenshots from a real before/after run. Codex revised
+`LibraryGui` and verified the packaged app with two isolated Derby demo databases
+containing the same records. The [GUI redesign evidence](GUI_REDESIGN.md) identifies
+two interface revisions and links the captures from the corresponding running
+versions.

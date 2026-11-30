@@ -33,6 +33,9 @@ available explicitly through `--cui` and uses its own store.
 
 ## Work at the library desk
 
+- **Overview** opens by default. Select a count card or a fixed left navigation
+  item to open a module. The selected module is highlighted. Navigation retains
+  drafts and applied searches.
 - **Members** registers a reader or updates their contact. Select a row and choose
   **Use selected member for loan** to carry that reader into Loans.
 - **Catalogue** adds a physical copy and searches by ID, title or author. Select
@@ -41,8 +44,9 @@ available explicitly through `--cui` and uses its own store.
   active loans, each due fourteen days after borrowing. Select an active loan to
   fill its return ID. A return makes the copy available and retains the record.
 - **View history** applies a member filter. **Show all loans** resets it. A typed
-  ID takes effect when you apply the filter. **Overdue** lists unreturned loans
-  starting the day after their due date.
+  ID takes effect when you apply the filter. A rejected ID shows guidance beside
+  the filter and preserves the current results. **Overdue** lists unreturned loans
+  by due date, starting the day after they were due.
 
 ## Implementation and verification
 
@@ -55,5 +59,5 @@ available explicitly through `--cui` and uses its own store.
   tests. The packaged JAR also accepts `--check-db` for a headless startup check.
 
 See [design notes](docs/ASSIGNMENT2_DESIGN.md) and the
-[verification transcript](docs/assignment2-current-verification.txt) for the
-tested behaviors and known deployment scope.
+[GUI redesign evidence](docs/GUI_REDESIGN.md) for the tested behaviors,
+before/after captures and deployment scope.
