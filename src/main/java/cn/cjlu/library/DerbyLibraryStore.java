@@ -83,11 +83,20 @@ public final class DerbyLibraryStore extends AbstractLibraryStore {
 
     @Override
     protected void persistValidated(LibraryState candidate) throws IOException {
+        persistValidated(null, candidate);
+    }
+
+    @Override
+    protected void persistValidated(LibraryState expected, LibraryState candidate) throws IOException {
         try (Connection connection = open()) {
+            connection.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
             connection.setAutoCommit(false);
             try {
                 LibraryState current = readState(connection);
                 current.validate();
+                if (expected != null && !current.equals(expected)) {
+                    throw new IOException("The library data has changed. Reopen the app before trying again.");
+                }
                 checkNoRemoval(current.members(), candidate.members());
                 checkNoRemoval(current.copies(), candidate.copies());
                 checkNoRemoval(current.loans(), candidate.loans());

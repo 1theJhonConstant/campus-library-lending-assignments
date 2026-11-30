@@ -28,6 +28,17 @@ public abstract class AbstractLibraryStore implements DataStore {
         persistValidated(state);
     }
 
+    @Override
+    public final void save(LibraryState expected, LibraryState state) throws IOException {
+        Objects.requireNonNull(expected, "expected");
+        Objects.requireNonNull(state, "state").validate();
+        persistValidated(expected, state);
+    }
+
+    protected void persistValidated(LibraryState expected, LibraryState state) throws IOException {
+        persistValidated(state);
+    }
+
     protected abstract LibraryState readSnapshot() throws IOException;
     protected abstract void persistValidated(LibraryState state) throws IOException;
 }

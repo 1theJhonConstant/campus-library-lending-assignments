@@ -95,4 +95,20 @@ public class DerbyLibraryStoreJUnit4Test {
         assertTrue(stale.snapshot().copies().isEmpty());
         assertEquals(1, new DerbyLibraryStore(path).listMembers().size());
     }
+
+    @Test public void staleBorrowDoesNotRevertAnExistingMembersContact() throws Exception {
+        Path path = newDatabase("stale-contact");
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
+        LibraryService current = new LibraryService(db, TODAY);
+        Member member = current.registerMember("Reader", "old@example.com");
+        BookCopy copy = current.addCopy("Java Basics", "Author");
+        LibraryService stale = new LibraryService(new DerbyLibraryStore(path), TODAY);
+        current.updateMemberContact(member.id(), "new@example.com");
+
+        assertThrows(IOException.class, () -> stale.borrow(member.id(), copy.id()));
+        LibraryState persisted = db.load();
+        assertEquals("new@example.com", persisted.members().get(member.id()).contact());
+        assertTrue(persisted.loans().isEmpty());
+        assertTrue(stale.snapshot().loans().isEmpty());
+    }
 }

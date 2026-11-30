@@ -103,7 +103,7 @@ public final class LibraryService {
 
     private void commit(LibraryState candidate) throws IOException {
         candidate.validate();
-        store.save(candidate);
+        store.save(state, candidate);
         state = candidate;
     }
 
