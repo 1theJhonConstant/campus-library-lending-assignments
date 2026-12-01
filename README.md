@@ -33,9 +33,10 @@ available explicitly through `--cui` and uses its own store.
 
 ## Work at the library desk
 
-- **Overview** opens by default. Select a count card or one of the five centered
-  buttons above the workspace to open a module. The selected button stays
-  pressed. Navigation retains drafts and applied searches.
+- The application opens a central main menu with five buttons stacked from top
+  to bottom. Click a button to open its module in the same window. Each module
+  has a **Back to menu** button. Navigation retains drafts and applied searches.
+- **Overview** shows live counts. Select a count card to open its related module.
 - **Members** registers a reader or updates their contact. Select a row and choose
   **Use selected member for loan** to carry that reader into Loans.
 - **Catalogue** adds a physical copy and searches by ID, title or author. Select

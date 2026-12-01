@@ -1,7 +1,7 @@
 # Single-window GUI redesign
 
 These captures record the earlier left-navigation revision. The current version
-centers the five module buttons in a row above the workspace.
+uses a centered vertical main menu and a return button inside each module.
 
 ## 1. Fixed navigation and Catalogue
 

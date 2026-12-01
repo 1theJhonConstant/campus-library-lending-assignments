@@ -4,7 +4,6 @@ import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -14,7 +13,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowSorter;
 import javax.swing.SortOrder;
@@ -27,8 +25,8 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.io.IOException;
@@ -39,6 +37,7 @@ import java.util.Map;
 
 /** Swing desk window. Each module is built once, so navigating preserves its input. */
 public final class LibraryGui {
+    private static final String MENU_CARD = "main-menu";
     private static final Color INK = new Color(0x1C302C);
     private static final Color MUTED = new Color(0x50645D);
     private static final Color ACCENT = new Color(0x176457);
@@ -54,7 +53,6 @@ public final class LibraryGui {
     private final JFrame window = new JFrame("Campus Library Lending System");
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cards = new JPanel(cardLayout);
-    private final Map<Page, JToggleButton> navigation = new EnumMap<>(Page.class);
     private final Map<Page, JButton> metrics = new EnumMap<>(Page.class);
     private final JLabel status = label("Ready", 13, Font.PLAIN, MUTED);
     private final JLabel catalogueResults = label("All book copies", 13, Font.PLAIN, MUTED);
@@ -85,9 +83,8 @@ public final class LibraryGui {
         window.setSize(1160, 760);
         window.setLocationByPlatform(true);
         window.setLayout(new BorderLayout());
-        window.add(navigationBar(), BorderLayout.NORTH);
-
         cards.setName("workspace-cards");
+        cards.add(menuPanel(), MENU_CARD);
         cards.add(overviewPanel(), Page.OVERVIEW.name());
         cards.add(membersPanel(), Page.MEMBERS.name());
         cards.add(cataloguePanel(), Page.CATALOGUE.name());
@@ -104,7 +101,7 @@ public final class LibraryGui {
         workspace.add(status, BorderLayout.SOUTH);
         window.add(workspace, BorderLayout.CENTER);
 
-        open(Page.OVERVIEW);
+        showMenu();
         try {
             refreshAll();
         } catch (IOException e) {
@@ -116,31 +113,31 @@ public final class LibraryGui {
         window.setVisible(true);
     }
 
-    private JPanel navigationBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 8));
-        bar.setBackground(WHITE);
-        bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE));
-        JPanel menu = new JPanel(new GridLayout(1, 0, 8, 0));
+    private JPanel menuPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setName(MENU_CARD);
+        panel.setBackground(CANVAS);
+        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 8));
         menu.setName("workspace-navigation");
         menu.setOpaque(false);
-        ButtonGroup group = new ButtonGroup();
         for (Page page : Page.values()) {
-            JToggleButton item = new JToggleButton(page.label);
+            JButton item = new JButton(page.label);
             item.setName("nav-" + page.name());
-            item.setMargin(new Insets(5, 12, 5, 12));
+            item.setMargin(new Insets(9, 44, 9, 44));
             item.setMnemonic(page.mnemonic);
             item.addActionListener(e -> open(page));
-            group.add(item);
             menu.add(item);
-            navigation.put(page, item);
         }
-        bar.add(menu);
-        return bar;
+        panel.add(menu);
+        return panel;
     }
 
     private void open(Page page) {
         cardLayout.show(cards, page.name());
-        navigation.get(page).setSelected(true);
+    }
+
+    private void showMenu() {
+        cardLayout.show(cards, MENU_CARD);
     }
 
     private JPanel overviewPanel() {
@@ -490,12 +487,19 @@ public final class LibraryGui {
                 BorderFactory.createEmptyBorder(9, 13, 9, 13));
     }
 
-    private static JPanel page(Page page, JComponent action, JComponent top, JComponent fill) {
+    private JPanel page(Page page, JComponent action, JComponent top, JComponent fill) {
         JPanel panel = new JPanel(new BorderLayout(0, 17));
         panel.setName("page-" + page.name());
         panel.setBackground(CANVAS);
         panel.setBorder(BorderFactory.createEmptyBorder(24, 27, 20, 27));
-        JPanel heading = toolbar(label(page.label, 32, Font.BOLD, INK), action);
+        JButton back = new JButton("Back to menu");
+        back.setName("back-to-menu");
+        back.addActionListener(e -> showMenu());
+        JPanel title = new JPanel(new BorderLayout(13, 0));
+        title.setOpaque(false);
+        title.add(back, BorderLayout.WEST);
+        title.add(label(page.label, 32, Font.BOLD, INK), BorderLayout.CENTER);
+        JPanel heading = toolbar(title, action);
         if (top != null) {
             panel.add(stack(heading, top), BorderLayout.NORTH);
         } else {

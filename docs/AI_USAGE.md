@@ -69,3 +69,7 @@ change through JUnit 4 and a running Swing application using fictional data.
 The user requested a simpler interface with the modules grouped in the middle
 of the window. Codex removed the sidebar and centered one row of standard Swing
 toggle buttons above the existing pages.
+
+The user then clarified that the buttons should form a vertical column in the
+center of the screen. Codex added a main menu card and a return button on each
+module page.

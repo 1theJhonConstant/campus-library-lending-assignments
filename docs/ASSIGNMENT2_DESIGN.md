@@ -2,8 +2,9 @@
 
 The same member, physical-copy and loan model serves both the Project 1 JSON CUI
 and the Project 2 Swing desk. Overview, Members, Catalogue, Loans and Overdue
-share one horizontal row of Swing toggle buttons centered above the content.
-A `CardLayout` switches the content area and retains the existing components.
+are listed in a vertical column at the center of the main menu. The menu and
+module pages use the same `CardLayout` in one window. A **Back to menu** button
+returns to the menu without recreating the forms.
 
 ```text
 Swing view -> Desk controller -> Library service -> DataStore
