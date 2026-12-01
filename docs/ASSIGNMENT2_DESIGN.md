@@ -2,8 +2,8 @@
 
 The same member, physical-copy and loan model serves both the Project 1 JSON CUI
 and the Project 2 Swing desk. Overview, Members, Catalogue, Loans and Overdue
-share a fixed left navigation in one Swing window. A `CardLayout` switches the
-content area and retains the existing component instances.
+share one horizontal row of Swing toggle buttons centered above the content.
+A `CardLayout` switches the content area and retains the existing components.
 
 ```text
 Swing view -> Desk controller -> Library service -> DataStore

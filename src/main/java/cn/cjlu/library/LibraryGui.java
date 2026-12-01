@@ -27,8 +27,10 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.EnumMap;
@@ -42,7 +44,7 @@ public final class LibraryGui {
     private static final Color ACCENT = new Color(0x176457);
     private static final Color HIGHLIGHT = new Color(0xDCEDE6);
     private static final Color CANVAS = new Color(0xF7F9F7);
-    private static final Color SIDEBAR = new Color(0xEEF3EF);
+    private static final Color TABLE_HEADER = new Color(0xEEF3EF);
     private static final Color LINE = new Color(0xD4DFD9);
     private static final Color WHITE = Color.WHITE;
     private static final Color ERROR = new Color(0xA52B34);
@@ -83,7 +85,7 @@ public final class LibraryGui {
         window.setSize(1160, 760);
         window.setLocationByPlatform(true);
         window.setLayout(new BorderLayout());
-        window.add(sidebar(), BorderLayout.WEST);
+        window.add(navigationBar(), BorderLayout.NORTH);
 
         cards.setName("workspace-cards");
         cards.add(overviewPanel(), Page.OVERVIEW.name());
@@ -114,48 +116,31 @@ public final class LibraryGui {
         window.setVisible(true);
     }
 
-    private JPanel sidebar() {
-        JPanel sidebar = new JPanel(new BorderLayout(0, 32));
-        sidebar.setPreferredSize(new Dimension(188, 0));
-        sidebar.setBackground(SIDEBAR);
-        sidebar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 0, 1, LINE),
-                BorderFactory.createEmptyBorder(28, 17, 22, 17)));
-        JLabel brand = label("<html>Campus<br>Library</html>", 25, Font.BOLD, INK);
-        brand.setBorder(BorderFactory.createEmptyBorder(0, 9, 0, 0));
-        sidebar.add(brand, BorderLayout.NORTH);
-
-        JPanel menu = new JPanel(new GridLayout(0, 1, 0, 7));
+    private JPanel navigationBar() {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 8));
+        bar.setBackground(WHITE);
+        bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, LINE));
+        JPanel menu = new JPanel(new GridLayout(1, 0, 8, 0));
+        menu.setName("workspace-navigation");
         menu.setOpaque(false);
         ButtonGroup group = new ButtonGroup();
         for (Page page : Page.values()) {
             JToggleButton item = new JToggleButton(page.label);
             item.setName("nav-" + page.name());
-            styleButton(item);
-            item.setHorizontalAlignment(SwingConstants.LEFT);
+            item.setMargin(new Insets(5, 12, 5, 12));
             item.setMnemonic(page.mnemonic);
             item.addActionListener(e -> open(page));
             group.add(item);
             menu.add(item);
             navigation.put(page, item);
         }
-        JPanel menuPosition = new JPanel(new BorderLayout());
-        menuPosition.setOpaque(false);
-        menuPosition.add(menu, BorderLayout.NORTH);
-        sidebar.add(menuPosition, BorderLayout.CENTER);
-        return sidebar;
+        bar.add(menu);
+        return bar;
     }
 
     private void open(Page page) {
         cardLayout.show(cards, page.name());
-        navigation.forEach((target, item) -> {
-            boolean selected = target == page;
-            item.setSelected(selected);
-            item.setFont(font(14, selected ? Font.BOLD : Font.PLAIN));
-            item.setBackground(selected ? HIGHLIGHT : SIDEBAR);
-            item.setForeground(selected ? ACCENT : INK);
-            item.setBorder(buttonBorder(selected ? LINE : SIDEBAR));
-        });
+        navigation.get(page).setSelected(true);
     }
 
     private JPanel overviewPanel() {
@@ -681,7 +666,7 @@ public final class LibraryGui {
             super.getTableCellRendererComponent(table, value, selected, focused, row, column);
             boolean header = row < 0;
             setFont(font(header ? 12 : 13, header || showStatus ? Font.BOLD : Font.PLAIN));
-            setBackground(header ? SIDEBAR : selected ? HIGHLIGHT : row % 2 == 0 ? WHITE : CANVAS);
+            setBackground(header ? TABLE_HEADER : selected ? HIGHLIGHT : row % 2 == 0 ? WHITE : CANVAS);
             setForeground(header ? MUTED : showStatus ? statusColor(String.valueOf(value)) : INK);
             if (!focused) {
                 setBorder(BorderFactory.createEmptyBorder(header ? 7 : 0, 11, header ? 7 : 0, 8));

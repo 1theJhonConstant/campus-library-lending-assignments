@@ -63,3 +63,9 @@ The user requested deletion. Codex added confirmation in Members and Catalogue,
 service-side checks for both active and returned loans, and an atomic Derby
 operation that deletes the record and reserves its ID. Codex verified the
 change through JUnit 4 and a running Swing application using fictional data.
+
+## Centered module navigation
+
+The user requested a simpler interface with the modules grouped in the middle
+of the window. Codex removed the sidebar and centered one row of standard Swing
+toggle buttons above the existing pages.

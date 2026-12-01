@@ -1,5 +1,8 @@
 # Single-window GUI redesign
 
+These captures record the earlier left-navigation revision. The current version
+centers the five module buttons in a row above the workspace.
+
 ## 1. Fixed navigation and Catalogue
 
 [Before](gui-redesign/01-navigation-before.png) · [After](gui-redesign/01-navigation-after.png)
