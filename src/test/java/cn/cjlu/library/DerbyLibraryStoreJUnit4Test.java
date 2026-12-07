@@ -7,12 +7,17 @@ import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
 import static org.junit.Assert.*;
 
@@ -24,10 +29,17 @@ public class DerbyLibraryStoreJUnit4Test {
     private Path newDatabase(String name) { return temporary.getRoot().toPath().resolve(name); }
 
     @Test public void firstLaunchCreatesSchemaAndEmptyState() throws Exception {
-        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("first"));
+        Path path = newDatabase("first");
+        assertFalse(Files.exists(path));
+
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
+
+        assertTrue(Files.isDirectory(path));
         assertEquals(LibraryState.empty(), db.load());
         assertTrue(db.listMembers().isEmpty());
         assertTrue(db.searchCopies("").isEmpty());
+        assertTrue(db.overdueLoans(LocalDate.now(TODAY)).isEmpty());
+        assertTrue(db.retiredIds("M").isEmpty());
     }
 
     @Test public void registrationCopyLoanAndReturnSurviveRestart() throws Exception {
@@ -36,13 +48,29 @@ public class DerbyLibraryStoreJUnit4Test {
         Member member = service.registerMember("Reader", "reader@example.com");
         BookCopy copy = service.addCopy("Java Basics", "Author");
         Loan loan = service.borrow(member.id(), copy.id());
+
+        shutdownDatabase(path);
         LibraryService reloaded = new LibraryService(new DerbyLibraryStore(path), TODAY);
         assertEquals(service.snapshot(), reloaded.snapshot());
         assertFalse(reloaded.isAvailable(copy.id()));
-        reloaded.returnLoan(loan.id());
-        LibraryService again = new LibraryService(new DerbyLibraryStore(path), TODAY);
+        assertNull(reloaded.snapshot().loans().get(loan.id()).returnedOn());
+
+        Loan returned = reloaded.returnLoan(loan.id());
+        shutdownDatabase(path);
+        DerbyLibraryStore reopened = new DerbyLibraryStore(path);
+        LibraryService again = new LibraryService(reopened, TODAY);
+        assertEquals(reloaded.snapshot(), again.snapshot());
         assertTrue(again.isAvailable(copy.id()));
-        assertNotNull(again.snapshot().loans().get(loan.id()).returnedOn());
+        assertEquals(loan.id(), returned.id());
+        assertEquals(LocalDate.now(TODAY), returned.returnedOn());
+        assertEquals(List.of(returned), reopened.loansForMember(member.id()));
+    }
+
+    private static void shutdownDatabase(Path path) {
+        String url = "jdbc:derby:" + path.toAbsolutePath().normalize().toString().replace('\\', '/');
+        SQLException closed = assertThrows(SQLException.class,
+                () -> DriverManager.getConnection(url + ";shutdown=true"));
+        assertEquals("08006", closed.getSQLState());
     }
 
     @Test public void contactUpdateUsesSqlAndPersists() throws Exception {
@@ -71,11 +99,19 @@ public class DerbyLibraryStoreJUnit4Test {
         Member member = service.registerMember("Reader", "reader@example.com");
         BookCopy copy = service.addCopy("Book", "Author");
         Loan loan = service.borrow(member.id(), copy.id());
-        assertEquals(1, db.loansForMember(member.id()).size());
-        assertTrue(db.overdueLoans(loan.dueDate()).isEmpty());
-        assertEquals(loan.id(), db.overdueLoans(loan.dueDate().plusDays(1)).getFirst().id());
-        service.returnLoan(loan.id());
-        assertTrue(db.overdueLoans(loan.dueDate().plusDays(1)).isEmpty());
+        LocalDate dueDay = LocalDate.of(2026, 10, 31);
+        LocalDate nextDay = LocalDate.of(2026, 11, 1);
+        assertEquals(dueDay, loan.dueDate());
+        assertEquals(List.of(loan), db.loansForMember(member.id()));
+        assertTrue("An active loan on its due date is not overdue", db.overdueLoans(dueDay).isEmpty());
+        assertEquals("The same active loan is overdue the next day", List.of(loan), db.overdueLoans(nextDay));
+
+        Clock followingDay = Clock.fixed(nextDay.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+        LibraryService nextDayService = new LibraryService(db, followingDay);
+        Loan returned = nextDayService.returnLoan(loan.id());
+        assertEquals(nextDay, returned.returnedOn());
+        assertTrue(db.overdueLoans(nextDay).isEmpty());
+        assertEquals(List.of(returned), db.loansForMember(member.id()));
     }
 
     @Test public void rejectedChangeRollsBackEarlierInserts() throws Exception {
@@ -107,13 +143,22 @@ public class DerbyLibraryStoreJUnit4Test {
         Member member = current.registerMember("Reader", "old@example.com");
         BookCopy copy = current.addCopy("Java Basics", "Author");
         LibraryService stale = new LibraryService(new DerbyLibraryStore(path), TODAY);
-        current.updateMemberContact(member.id(), "new@example.com");
+        LibraryState staleSnapshot = stale.snapshot();
+        assertEquals("old@example.com", staleSnapshot.members().get(member.id()).contact());
 
-        assertThrows(IOException.class, () -> stale.borrow(member.id(), copy.id()));
-        LibraryState persisted = db.load();
+        current.updateMemberContact(member.id(), "new@example.com");
+        LibraryState updated = db.load();
+        assertEquals("new@example.com", updated.members().get(member.id()).contact());
+
+        IOException rejected = assertThrows(IOException.class, () -> stale.borrow(member.id(), copy.id()));
+        assertEquals("The library data has changed. Reopen the app before trying again.", rejected.getMessage());
+
+        LibraryState persisted = new DerbyLibraryStore(path).load();
+        assertEquals(updated, persisted);
         assertEquals("new@example.com", persisted.members().get(member.id()).contact());
         assertTrue(persisted.loans().isEmpty());
-        assertTrue(stale.snapshot().loans().isEmpty());
+        assertFalse(persisted.hasActiveLoan(copy.id()));
+        assertSame(staleSnapshot, stale.snapshot());
     }
 
     @Test public void secondBorrowOfSamePhysicalCopyIsRejected() throws Exception {
@@ -148,21 +193,29 @@ public class DerbyLibraryStoreJUnit4Test {
     }
 
     @Test public void invalidHistoryFilterLeavesAppliedMemberAndLaterWritesIntact() throws Exception {
-        DerbyLibraryStore db = new DerbyLibraryStore(newDatabase("history-filter"));
+        Path path = newDatabase("history-filter");
+        DerbyLibraryStore db = new DerbyLibraryStore(path);
         LibraryService service = new LibraryService(db, TODAY);
         LibraryDeskController desk = new LibraryDeskController(service, db);
         Member first = desk.register("First", "first@example.com");
         Member second = desk.register("Second", "second@example.com");
         Loan firstLoan = desk.borrow(first.id(), desk.addCopy("First Book", "Author").id());
-        assertEquals(List.of(firstLoan), desk.applyHistoryFilter(first.id()));
         assertTrue(desk.applyHistoryFilter(second.id()).isEmpty());
-        assertThrows(IllegalArgumentException.class, () -> desk.applyHistoryFilter("M9999"));
         assertThrows(IllegalArgumentException.class, () -> desk.applyHistoryFilter("bad id"));
         assertTrue(desk.history().isEmpty());
 
-        Loan secondLoan = desk.borrow(second.id(), desk.addCopy("Second Book", "Author").id());
-        assertEquals(List.of(secondLoan), desk.history());
-        assertEquals(List.of(firstLoan, secondLoan), desk.applyHistoryFilter(""));
+        Loan otherReaderLoan = desk.borrow(second.id(), desk.addCopy("Second Book", "Author").id());
+        assertEquals(List.of(firstLoan), desk.applyHistoryFilter(first.id()));
+
+        IllegalArgumentException missing = assertThrows(IllegalArgumentException.class,
+                () -> desk.applyHistoryFilter("M9999"));
+        assertEquals("Member not found.", missing.getMessage());
+        assertEquals(List.of(firstLoan), desk.history());
+
+        Loan laterLoan = desk.borrow(first.id(), desk.addCopy("Third Book", "Author").id());
+        assertEquals(List.of(firstLoan, laterLoan), desk.history());
+        assertEquals(List.of(firstLoan, laterLoan), new DerbyLibraryStore(path).loansForMember(first.id()));
+        assertEquals(List.of(firstLoan, otherReaderLoan, laterLoan), desk.applyHistoryFilter(""));
     }
 
     @Test public void deletedRecordsStayAbsentAndIdsAreNotReusedAfterReopening() throws Exception {
@@ -175,13 +228,23 @@ public class DerbyLibraryStoreJUnit4Test {
 
         service.deleteMember(removedMember.id());
         service.deleteCopy(removedCopy.id());
+        assertTrue(service.snapshot().members().isEmpty());
+        assertEquals(List.of(preservedCopy), service.search("Shared title"));
 
+        shutdownDatabase(path);
         DerbyLibraryStore reopened = new DerbyLibraryStore(path);
         assertTrue(reopened.listMembers().isEmpty());
         assertEquals(List.of(preservedCopy), reopened.searchCopies("Shared title"));
+        assertEquals(Set.of(removedMember.id()), reopened.retiredIds("M"));
+        assertEquals(Set.of(removedCopy.id()), reopened.retiredIds("B"));
+
         LibraryService fresh = new LibraryService(reopened, TODAY);
-        assertNotEquals(removedMember.id(), fresh.registerMember("Another reader", "other@example.com").id());
-        assertNotEquals(removedCopy.id(), fresh.addCopy("New title", "Writer").id());
+        Member replacement = fresh.registerMember("Another reader", "other@example.com");
+        BookCopy replacementCopy = fresh.addCopy("New title", "Writer");
+        assertNotEquals(removedMember.id(), replacement.id());
+        assertNotEquals(removedCopy.id(), replacementCopy.id());
+        assertEquals(Set.of(removedMember.id()), reopened.retiredIds("M"));
+        assertEquals(Set.of(removedCopy.id()), reopened.retiredIds("B"));
     }
 
     @Test public void activeAndReturnedLoansBothProtectTheirMemberAndCopy() throws Exception {
@@ -190,16 +253,22 @@ public class DerbyLibraryStoreJUnit4Test {
         Member member = service.registerMember("Reader", "reader@example.com");
         BookCopy copy = service.addCopy("Book", "Writer");
         Loan loan = service.borrow(member.id(), copy.id());
+        LibraryState whileActive = service.snapshot();
 
         assertThrows(IllegalArgumentException.class, () -> service.deleteMember(member.id()));
         assertThrows(IllegalArgumentException.class, () -> service.deleteCopy(copy.id()));
+        assertEquals(whileActive, db.load());
+
         Loan returned = service.returnLoan(loan.id());
+        assertTrue(service.isAvailable(copy.id()));
+        LibraryState afterReturn = service.snapshot();
         assertThrows(IllegalArgumentException.class, () -> service.deleteMember(member.id()));
         assertThrows(IllegalArgumentException.class, () -> service.deleteCopy(copy.id()));
 
-        assertEquals(List.of(member), db.listMembers());
-        assertEquals(List.of(copy), db.searchCopies(""));
+        assertEquals(afterReturn, db.load());
         assertEquals(List.of(returned), db.loansForMember(member.id()));
+        assertTrue(db.retiredIds("M").isEmpty());
+        assertTrue(db.retiredIds("B").isEmpty());
     }
 
     @Test public void staleDeletionCannotRemoveARecordThatWasJustBorrowed() throws Exception {

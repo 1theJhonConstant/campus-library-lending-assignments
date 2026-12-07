@@ -40,3 +40,14 @@ PASS: No overdue rows after return
 PASS: Packaged GUI reopened
 PASS: Returned record persisted and reopened from Derby
 PASS: Updated contact persisted in Derby
+
+8 December 2026 recheck using isolated Derby databases and JDK 21
+Baseline d7966b0: Derby held new@example.com before the stale borrow. The borrow
+returned L0001, and a fresh read showed old@example.com and one loan.
+Fix 1bdbc9d: Derby rejected the same write with IOException. A fresh read showed
+new@example.com and zero loans.
+
+The strengthened staleBorrowDoesNotRevertAnExistingMembersContact regression
+checks the rejection, the full persisted snapshot, and the stale service state.
+mvn -o -B -ntp clean verify: BUILD SUCCESS. All 55 tests passed, including 17
+JUnit 4 Derby tests, with zero failures, errors, or skips.
